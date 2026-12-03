@@ -7,3 +7,5 @@ DerivedData/
 *.xcresult
 .DS_Store
 App/Info.plist
+# Copie du dernier rapport d’attester, écrite à la racine par la chaîne : jamais versionnée.
+rapport-tests.json
