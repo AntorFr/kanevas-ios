@@ -109,8 +109,8 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
 - **AD-table-5 — One bridge, one gate.** `webkit.messageHandlers.kanevas` takes `{ "v": 1, "type": "…", … }` and answers a promise.
   `BridgeGate` refuses, before reading anything, a message that does not come from the main frame of `kanevas-local://localhost`: a
   handler is visible from every frame, an isolated display included. The envelope is generic (`BridgeMessage`, `JSONValue`): the app
-  files and forwards, it holds **no game rule**; texts cross byte for byte. Only `son` is acted on yet
-  (AD-table-7), the other types answer `non_pris_en_charge`. The app speaks to the page through `window.__kanevas.recevoir(event)`
+  files and forwards, it holds **no game rule**; texts cross byte for byte. It acts on
+  `son` (AD-table-7), on the messages of the local base and on `etat` (AD-table-8); the others answer `non_pris_en_charge`. The app speaks to the page through `window.__kanevas.recevoir(event)`
   (`PageEvents`); an event no page hears is lost, the page asks for the state when it opens.
 - **AD-table-6 — The table's page never speaks to a server.** A content rule list blocks http(s) and ws(s) in its view, and it is given no
   token. Synchronising will be native code, with a token kept in the Keychain. If the rules cannot be installed the pages load
@@ -127,6 +127,19 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   the app or the next start; (3) iOS 17 and later may pause what plays when an output goes away: refused, unplugging the television must not
   stop the music. After five seconds of silence the engine and the audio session are given back. Rejected: audio in the page (above); deciding
   in the app that one music replaces another (a rule, the page's).
+- **AD-table-8 — What is played is filed by the app, in one SQLite file, as texts.** `TableStore` (`KanevasCore`, the system's SQLite, no
+  dependency) keeps the packages, their leases, the parties, one state document per space, the journal and the prints of the states;
+  `TableOrder` reads the messages of the base as strictly as the page writes them; `TableBridge` answers them one at a time, in the
+  order they came, off the main thread. **One gesture is one transaction**, answered once it is on the disk (`synchronous = FULL`,
+  `fullfsync`): a kill of the app leaves the gesture before, never half of one. A gesture sent again is recognised by its entries,
+  compared byte for byte by SQLite (Swift takes two spellings of an accent for equal), and filed once, even when the party was locked
+  since. The app reads no entry: it checks the version, the pen and that ranks and numbers follow each other, because a gap could never
+  be uploaded. Media are files beside the base, named by their SHA-256 print, taken in only if their bytes have that print; « present »
+  means there and of the size the package says. A package is removed with the media no other package lists, the files before the
+  commit: cut between the two, it is still listed and can be removed again. **A package a party was created on is never removed**: there is
+  no message for it. A base that does not open is never replaced, and one written by a newer app is left alone. Rejected: one JSON file
+  per session (a gesture must be all or nothing across the journal and the states); the state in the page's web storage (the
+  system may empty it).
 - **AD-7 — Distribution.** Sideload, free Apple ID; no signing secret in the repository or the chain. The bench builds for the simulator only.
 - **AD-8 — Deployment.** None on the cluster: the app consumes deployed Kanevas. Nothing goes to `k8s-home-lab`.
 

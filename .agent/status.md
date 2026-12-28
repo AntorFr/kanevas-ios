@@ -29,18 +29,27 @@ et servies par `kanevas-local://localhost/` (`LocalRouter` pur, `AppSchemeHandle
 lecture de l'en-tête d'un paquet (`PackageManifest`, pas encore branchée). Entrée Debug seulement (`-KANEVAS_TABLE`). AD-table-1 à 6.
 
 Son natif du mode table (branche `table/I2`, en local) : les messages `son` du pont joués hors de la vue web (`SoundOrder` et `SoundBoard` purs,
-`AudioEngine`, `TableSound` qui les relie à la page), évènements `son_fini` et `son_etat`, mode d'arrière-plan `audio`. AD-table-7. Les médias n'ont
-pas encore de magasin : `-KANEVAS_TABLE_MEDIA <dossier>` (Debug) en tient lieu. Exemples du pont : copie datée des 55 fichiers du site (commit `4eef08e0`).
+`AudioEngine`, `TableSound` qui les relie à la page), évènements `son_fini` et `son_etat`, mode d'arrière-plan `audio`. AD-table-7. `-KANEVAS_TABLE_MEDIA <dossier>`
+(Debug) donne des sons sans paquet. Exemples du pont : copie datée des 55 fichiers du site (commit `4eef08e0`).
 **À l'oreille, sur l'iPad : pas fait** (verrouillage, appel, télé branchée et débranchée, AirPlay).
+
+Pont et base locale (branche `table/I3`, en local) : `TableStore` (SQLite du système : paquets, bail, parties, états, journal, repères ; médias en
+fichiers), `TableOrder` (messages de la base lus strictement), `TableBridge` (réponses dans l'ordre, hors du fil principal, `etat`, évènement
+`reprise`). Messages servis : `seances`, `lire_paquet`, `supprimer_paquet`, `creer_partie`, `lire_partie`, `lire_journal`, `ecrire`, `verifier`. AD-table-8.
+Rien ne remplit encore la base hors de Debug (`-KANEVAS_TABLE_SEED`) : `file(package:)`, `file(lease:)`, `keep(mediumAt:)`, `waiting`, `marks`
+et `follow` attendent la descente et la remontée. `etat` dit : pas de second écran, pas de jeton, pas de serveur ; chaque tranche y met le sien.
 
 ## Reste
 
-- Mode table : écoute du son sur l’iPad ; magasin des médias (à donner à `TableSound`), évènement `reprise`, base locale et effet des autres messages du pont, second écran, descente, remontée, jeton, bouton d'entrée.
+- Mode table : écoute du son sur l’iPad ; second écran, fichiers des archives d'affichages (`/_app/artefacts/`, 404 aujourd'hui), descente, remontée, jeton, bouton d'entrée.
+- Rien n'enlève de l'appareil une séance jouée et remontée (paquet et médias) : le contrat du pont n'a pas de message pour cela.
 
 - Preuve de la suite entière : jouée par `attester` avant la recette ; `testAppShowsAccountChoicePage` (StubSignInPageUITests) rejoué 3 fois de suite, vert, sur le banc (feature `rouge-kanevas-ios-1`).
 
 ## Pièges
 
+- `==` de Swift tient deux écritures d'un accent pour égales : un texte rangé se compare en SQL, ou par ses octets.
+- `seances` met le paquet le plus récent en tête, et la page prend la première ligne de la séance : redescendre une séance emportée sans la remonter cacherait sa partie. À garder en écrivant la descente.
 - `AVAudioPlayerNode.volume` s'arrête à 1 : un gain positif passe par l'égaliseur. Un son à un canal perd 3 dB dans un mélangeur : `Voice.applyLevel` les rend.
 - Le simulateur ne suspend pas une app en arrière-plan : il ne prouve pas `UIBackgroundModes` (essayé sans : le son continue pareil).
 - Rendu hors ligne d'`AVAudioEngine` plus rapide que la lecture du disque : silences dans la mesure ; les tests rendent moins vite.

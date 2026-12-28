@@ -36,10 +36,21 @@ real `AVAudioEngine` rendering into memory and measures the samples (decibels, f
 hand there on 2026-12-28 (iOS 27.3 simulator), with files made by ffmpeg, extension or not: MP3 (constant and variable rate, with and
 without a Xing header) and Ogg **Opus** play; the one Ogg **Vorbis** tried (ffmpeg's own encoder) is refused with `son_illisible`.
 
+`TableBaseTests` (UI, table mode) creates the party of the examples through the real bridge, writes gestures without a pause, twenty at a time, kills the
+app, and has another page read the base: every gesture answered is there, and journal, state and party agree. It also checks that `reprise` is sent when
+the app is back. `-KANEVAS_TABLE_BASE <folder>` keeps the base in a folder of the test and `-KANEVAS_TABLE_SEED <file>` files a session as
+a download would (`{ "univers", "paquet", "bail" }`), both Debug only.
+
+Unit tests of the base: `TableStoreTests` on real files, among them a copy taken in the middle of a transaction, which is what a kill leaves;
+`TableOrderTests` plays the story of the bridge examples and compares each answer with the contract's, byte for byte. Checked by hand on
+2026-12-28 (iOS 27.3 simulator): the site's own engine and bridge store (`AntorFr/kanevas`, commit `0d86814b`) played 103 gestures on this
+base, about a millisecond each; the same state print came back after a kill of the app, then of the page's process. **Only a real iPad**
+tells the time a gesture takes on its disk, and what a power cut leaves.
+
 Unit tests of the table: `LocalRouterTests`, `ByteRangeTests`, `BridgeMessageTests`, `PackageManifestTests`, and `AppSchemeHandlerTests`, for
 which `App/Table/AppSchemeHandler.swift` is compiled into the unit bundle (no host app) and played against a double of `WKURLSchemeTask`.
 The bridge examples in `Tests/UnitTests/Fixtures/pont/` are a dated copy of the site's (see the README there): `BridgeMessageTests` decodes and
-encodes back every one of them, and `SoundBoardTests` answers those of `son` as the contract says.
+encodes back every one of them, `SoundBoardTests` answers those of `son` and `TableOrderTests` those of the base as the contract says.
 `sh Tests/Scripts/embed-web-tests.sh` tests `Scripts/embed-web.sh` (by hand, no network, not part of the `xcodebuild` suite).
 
 ## Harness (`Tests/UITests/Harness/`)
