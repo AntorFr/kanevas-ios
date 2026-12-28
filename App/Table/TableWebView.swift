@@ -6,24 +6,39 @@ import KanevasCore
 struct TableView: View {
     /// What takes the messages the table mode does not.
     var onMessage: BridgeGate.Receiver = BridgeGate.takesNothing
+    /// Goes back to the site; nil when the app was opened on the table.
+    var onLeave: (() -> Void)?
     @StateObject private var mode = TableMode()
+    /// The list of the sessions is shown: the one screen of the table the app draws a button on.
+    @State private var isHome = false
 
     var body: some View {
         if let site = EmbeddedSite.folder() {
             TableWebView(site: site, startPath: TableLaunch.startPath, media: mode.base.medium,
                          onMessage: mode.receiver(orElse: onMessage),
-                         events: mode.sound.events, onPageBack: mode.sayResumed)
+                         events: mode.sound.events, onPageBack: mode.sayResumed,
+                         onPath: { isHome = $0 == TableLaunch.homePath })
                 .ignoresSafeArea()
                 .background(Color.black.ignoresSafeArea())
                 .background(ExternalScreenRequest())
+                .overlay(alignment: .bottomLeading) {
+                    if let onLeave, isHome {
+                        Button(action: onLeave) { Label("Retour au site", systemImage: "chevron.backward") }
+                            .modifier(TableButtonStyle())
+                            .accessibilityIdentifier("leaveTable")
+                    }
+                }
                 #if DEBUG
                 .overlay(alignment: .topTrailing) { if FakeScreenButton.requested { FakeScreenButton() } }
                 #endif
         } else {
-            Text("Cette version de l’app ne contient pas les pages de la table.")
-                .multilineTextAlignment(.center)
-                .padding()
-                .accessibilityIdentifier("tableSiteMissing")
+            VStack(spacing: 24) {
+                Text("Cette version de l’app ne contient pas les pages de la table.")
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("tableSiteMissing")
+                if let onLeave { Button("Retour au site", action: onLeave).accessibilityIdentifier("leaveTable") }
+            }
+            .padding()
         }
     }
 }
@@ -37,13 +52,16 @@ enum EmbeddedSite {
     }
 }
 
-/// Launch arguments of the table mode, Debug only: until the mode has its own entry in the app, they are the only way in.
+/// Where the table mode starts, and its launch arguments, Debug only.
 enum TableLaunch {
+    /// The site's list of the sessions of the device (`CHEMIN_ACCUEIL_APP`).
+    static let homePath = "/table"
+
     #if DEBUG
     /// `-KANEVAS_TABLE` opens the app in table mode.
     static var requested: Bool { ProcessInfo.processInfo.arguments.contains("-KANEVAS_TABLE") }
     /// `-KANEVAS_TABLE_PATH <path>` chooses the first address.
-    static var startPath: String { value(of: "-KANEVAS_TABLE_PATH") ?? "/" }
+    static var startPath: String { value(of: "-KANEVAS_TABLE_PATH") ?? homePath }
     /// `-KANEVAS_TABLE_SITE <folder>` serves another folder than the embedded one (UI tests, simulator).
     static var siteOverride: URL? { value(of: "-KANEVAS_TABLE_SITE").map { URL(fileURLWithPath: $0, isDirectory: true) } }
 
@@ -75,7 +93,7 @@ enum TableLaunch {
     }
     #else
     static let requested = false
-    static let startPath = "/"
+    static let startPath = homePath
     static let siteOverride: URL? = nil
     static func media(_ print: String) -> URL? { nil }
     static var baseFolder: URL { ownFolder }
@@ -97,19 +115,25 @@ struct TableWebView: UIViewRepresentable {
     let events: PageEvents
     /// The page is loaded again after its process ended.
     let onPageBack: () -> Void
+    /// The page shows another address, by a link or by itself.
+    let onPath: (String) -> Void
 
     func makeCoordinator() -> TableNavigation { TableNavigation(onPageBack: onPageBack) }
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
-        configuration.setURLSchemeHandler(AppSchemeHandler(router: LocalRouter(site: site, door: .gm, media: media)),
+        configuration.setURLSchemeHandler(AppSchemeHandler(router: LocalRouter(site: site, door: .gm, media: media, display: media)),
                                           forURLScheme: LocalAddress.scheme)
         configuration.userContentController.addScriptMessageHandler(BridgeGate(receiver: onMessage),
                                                                     contentWorld: .page, name: BridgeGate.name)
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         events.view = view
+        context.coordinator.address = view.observe(\.url) { [onPath] view, _ in
+            let path = view.url?.path ?? ""
+            DispatchQueue.main.async { onPath(path) }
+        }
         view.isOpaque = false
         view.backgroundColor = .black
         #if DEBUG
@@ -204,6 +228,7 @@ final class TableNavigation: NSObject, WKNavigationDelegate {
     private let opener: URLOpening
     private let onPageBack: () -> Void
     private var bringsBack = false
+    fileprivate var address: NSKeyValueObservation?
 
     init(opener: URLOpening = URLOpener.current, onPageBack: @escaping () -> Void) {
         self.opener = opener

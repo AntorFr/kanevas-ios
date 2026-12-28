@@ -15,8 +15,11 @@ final class StubServer {
     let port: Int
     private(set) var pid: pid_t = 0
     private let workDir: URL
+    private let source: String?
 
-    init(host: String = "127.0.0.1", port: Int = StubServer.defaultPort) {
+    /// - Parameter source: a built Kanevas in the shape of the archive; the pinned one by default.
+    init(host: String = "127.0.0.1", port: Int = StubServer.defaultPort, source: String? = nil) {
+        self.source = source
         self.host = host
         self.port = port
         self.workDir = FileManager.default.temporaryDirectory
@@ -63,7 +66,7 @@ final class StubServer {
         if isAnswering() {
             throw HarnessError("port \(port) is already served by another process (a stub left from an interrupted run?): free it or set KANEVAS_STUB_PORT")
         }
-        let source = try KanevasWeb.path()
+        let source = try self.source ?? KanevasWeb.path()
         try FileManager.default.createDirectory(at: workDir, withIntermediateDirectories: true)
         // The archive's launcher (`node lancer-bouchon.mjs [--port N] [--data DIR]`) takes the port and the database
         // folder as options; the session secret is read by the server from the environment (inherited by the launcher).
@@ -93,12 +96,17 @@ final class StubServer {
         (try? String(contentsOf: workDir.appendingPathComponent("stub.log"))) ?? ""
     }
 
-    func stop() {
+    /// Out of reach, its data kept: `start` brings the same Kanevas back.
+    func pause() {
         guard pid != 0 else { return }
         kill(-pid, SIGTERM)
         var status: Int32 = 0
         waitpid(pid, &status, 0)
         pid = 0
+    }
+
+    func stop() {
+        pause()
         try? FileManager.default.removeItem(at: workDir)
     }
 

@@ -47,6 +47,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fr.antor.kanevas
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+        # In the simulator, « signed to run locally »: without it the app has no identity there, and no Keychain (AD-table-10).
+        "CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]": "YES"
+        "CODE_SIGN_IDENTITY[sdk=iphonesimulator*]": "-"
     preBuildScripts:
       # An app on a real iPad that points at the example address is useless: refuse it. The simulator (the bench) only warns.
       - name: Check the server address
@@ -94,6 +97,10 @@ targets:
       - path: App/Table/AppSchemeHandler.swift
       # Played offline: the engine renders into memory, without an audio device.
       - path: App/Table/AudioEngine.swift
+      # Played against a double of the server.
+      - path: App/Table/SyncClient.swift
+      - path: App/Table/SiteDoor.swift
+      - path: App/Table/Token.swift
     dependencies:
       - package: KanevasCore
     settings:
