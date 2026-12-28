@@ -32,6 +32,8 @@ targets:
         KanevasBaseURL: https://$(KANEVAS_HOST)
         KanevasAllowedHosts: $(KANEVAS_HOST),$(KANEVAS_AUTH_HOST)
         UILaunchScreen: {}
+        # The table's sound goes on when the iPad is locked (AD-table-7).
+        UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations~ipad:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown
@@ -86,6 +88,8 @@ targets:
         buildPhase: resources
       # Played against a double of WKURLSchemeTask: this bundle has no host app.
       - path: App/Table/AppSchemeHandler.swift
+      # Played offline: the engine renders into memory, without an audio device.
+      - path: App/Table/AudioEngine.swift
     dependencies:
       - package: KanevasCore
     settings:

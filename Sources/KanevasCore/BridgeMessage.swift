@@ -80,6 +80,12 @@ public enum BridgeRefusal: String, Error {
     case malformed = "message_invalide"
     case unknownVersion = "version_inconnue"
     case unsupported = "non_pris_en_charge"
+    /// The bytes of the medium are not on the device.
+    case missingMedium = "media_absent"
+    /// The bytes are there and cannot be decoded.
+    case unreadableSound = "son_illisible"
+    /// The app failed; nothing was done.
+    case failed = "echec"
 }
 
 /// The versioned envelope of the bridge between the table's page and the app (AD-table-5): `{ "v": 1, "type": "…", … }`.
@@ -127,5 +133,69 @@ public struct BridgeMessage: Equatable {
 
     public func json() throws -> Data {
         try JSONSerialization.data(withJSONObject: envelope.foundation, options: [.sortedKeys, .withoutEscapingSlashes])
+    }
+}
+
+/// Reads the fields of one message strictly, as the contract does on the page's side: a field of the wrong kind, out of
+/// its bounds, missing or left over makes the message malformed.
+public struct BridgeFields {
+    private var left: [String: JSONValue]
+
+    public init(_ message: BridgeMessage) { left = message.fields }
+
+    public mutating func text(_ name: String, atMost limit: Int) throws -> String {
+        // Counted as JavaScript counts: in UTF-16 units.
+        guard case .string(let value)? = left.removeValue(forKey: name), (1...limit).contains(value.utf16.count) else {
+            throw BridgeRefusal.malformed
+        }
+        return value
+    }
+
+    public mutating func flag(_ name: String) throws -> Bool {
+        guard case .bool(let value)? = left.removeValue(forKey: name) else { throw BridgeRefusal.malformed }
+        return value
+    }
+
+    public mutating func number(_ name: String, in bounds: ClosedRange<Double>) throws -> Double {
+        let value: Double
+        switch left.removeValue(forKey: name) {
+        case .integer(let whole)?: value = Double(whole)
+        case .number(let real)?: value = real
+        default: throw BridgeRefusal.malformed
+        }
+        guard bounds.contains(value) else { throw BridgeRefusal.malformed }
+        return value
+    }
+
+    /// A SHA-256 print: 64 lowercase hexadecimal characters, so nothing that could name another file.
+    public mutating func print(_ name: String) throws -> String {
+        let value = try text(name, atMost: 64)
+        guard value.utf8.count == 64, value.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }) else {
+            throw BridgeRefusal.malformed
+        }
+        return value
+    }
+
+    public mutating func choice<Choice: RawRepresentable>(_ name: String) throws -> Choice where Choice.RawValue == String {
+        guard case .string(let value)? = left.removeValue(forKey: name), let choice = Choice(rawValue: value) else {
+            throw BridgeRefusal.malformed
+        }
+        return choice
+    }
+
+    /// A list of at least one choice, or nil when the field is absent.
+    public mutating func choicesIfPresent<Choice: RawRepresentable>(_ name: String) throws -> [Choice]?
+    where Choice.RawValue == String {
+        guard let field = left.removeValue(forKey: name) else { return nil }
+        guard case .array(let values) = field, !values.isEmpty else { throw BridgeRefusal.malformed }
+        return try values.map {
+            guard case .string(let value) = $0, let choice = Choice(rawValue: value) else { throw BridgeRefusal.malformed }
+            return choice
+        }
+    }
+
+    /// To be called once every known field was read.
+    public func end() throws {
+        guard left.isEmpty else { throw BridgeRefusal.malformed }
     }
 }

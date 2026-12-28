@@ -4,11 +4,14 @@ import KanevasCore
 
 /// The table mode (AD-table-1): the embedded pages of Kanevas, full screen, served without a network.
 struct TableView: View {
+    /// What takes the messages other than the sound's.
     var onMessage: BridgeGate.Receiver = BridgeGate.takesNothing
+    @StateObject private var sound = TableSound(media: TableLaunch.media)
 
     var body: some View {
         if let site = EmbeddedSite.folder() {
-            TableWebView(site: site, startPath: TableLaunch.startPath, onMessage: onMessage)
+            TableWebView(site: site, startPath: TableLaunch.startPath, onMessage: sound.receiver(orElse: onMessage),
+                         events: sound.events)
                 .ignoresSafeArea()
                 .background(Color.black.ignoresSafeArea())
         } else {
@@ -39,6 +42,14 @@ enum TableLaunch {
     /// `-KANEVAS_TABLE_SITE <folder>` serves another folder than the embedded one (UI tests, simulator).
     static var siteOverride: URL? { value(of: "-KANEVAS_TABLE_SITE").map { URL(fileURLWithPath: $0, isDirectory: true) } }
 
+    /// `-KANEVAS_TABLE_MEDIA <folder>` finds the sounds there, each file named by its SHA-256 print: until sessions are
+    /// downloaded, the only way to have any.
+    static func media(_ print: String) -> URL? {
+        guard let file = value(of: "-KANEVAS_TABLE_MEDIA").map({ URL(fileURLWithPath: $0).appendingPathComponent(print) }),
+              FileManager.default.fileExists(atPath: file.path) else { return nil }
+        return file
+    }
+
     private static func value(of name: String) -> String? {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: name), arguments.indices.contains(index + 1) else { return nil }
@@ -48,6 +59,7 @@ enum TableLaunch {
     static let requested = false
     static let startPath = "/"
     static let siteOverride: URL? = nil
+    static func media(_ print: String) -> URL? { nil }
     #endif
 }
 
@@ -57,6 +69,7 @@ struct TableWebView: UIViewRepresentable {
     let site: URL
     let startPath: String
     let onMessage: BridgeGate.Receiver
+    let events: PageEvents
 
     func makeCoordinator() -> TableNavigation { TableNavigation() }
 
@@ -69,6 +82,7 @@ struct TableWebView: UIViewRepresentable {
                                                                     contentWorld: .page, name: BridgeGate.name)
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
+        events.view = view
         view.isOpaque = false
         view.backgroundColor = .black
         #if DEBUG
@@ -136,6 +150,20 @@ final class BridgeGate: NSObject, WKScriptMessageHandlerWithReply {
             }
         } catch {
             replyHandler(nil, (error as? BridgeRefusal ?? .malformed).rawValue)
+        }
+    }
+}
+
+/// The other way of the bridge: the app speaks to the page through one function, `window.__kanevas.recevoir(event)`. An event
+/// sent while no page listens is lost, by contract: the page asks for the state when it opens.
+final class PageEvents {
+    weak var view: WKWebView?
+
+    /// Main thread only. The event is an argument, never pasted into a script.
+    func send(_ event: BridgeMessage) {
+        view?.callAsyncJavaScript("window.__kanevas?.recevoir(event)", arguments: ["event": event.envelope.foundation],
+                                  in: nil, in: .page) { result in
+            if case .failure(let error) = result { NSLog("Kanevas table: event %@ not taken: %@", event.type, "\(error)") }
         }
     }
 }
