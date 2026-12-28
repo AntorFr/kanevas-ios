@@ -1,14 +1,34 @@
 import XCTest
 @testable import KanevasCore
 
+/// The dated copy of the site's examples (`Fixtures/README.md`).
+enum BridgeExamples {
+    static func files(in folder: String? = nil) throws -> [URL] {
+        var url = try XCTUnwrap(Bundle(for: BridgeMessageTests.self).url(forResource: "Fixtures", withExtension: nil))
+            .appendingPathComponent("pont")
+        if let folder { url.appendPathComponent(folder) }
+        return try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" }
+            .sorted { $0.path < $1.path }
+    }
+
+    /// One example by its path under `pont/`, without its extension.
+    static func json(_ path: String) throws -> Data {
+        let url = try XCTUnwrap(Bundle(for: BridgeMessageTests.self).url(forResource: "Fixtures", withExtension: nil))
+        return try Data(contentsOf: url.appendingPathComponent("pont/\(path).json"))
+    }
+
+    static func message(_ path: String) throws -> BridgeMessage { try BridgeMessage(json: json(path)) }
+}
+
 final class BridgeMessageTests: XCTestCase {
     private let page = BridgeSender(isMainFrame: true, scheme: "kanevas-local", host: "localhost")
 
-    /// The examples shared with the site, one message per file.
-    private func examples() throws -> [URL] {
-        let folder = Bundle(for: Self.self).url(forResource: "Fixtures", withExtension: nil)?.appendingPathComponent("pont")
-        return try FileManager.default.contentsOfDirectory(at: XCTUnwrap(folder), includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "json" }
+    /// The examples shared with the site: messages at the root, `reponses`, `evenements`.
+    private func examples(_ folder: String? = nil) throws -> [URL] {
+        let files = try BridgeExamples.files(in: folder)
+        XCTAssertFalse(files.isEmpty, "no example of the bridge in the test bundle")
+        return files
     }
 
     /// The same document with its keys sorted and its spaces gone: written by Foundation, not by the code under test.
@@ -17,10 +37,8 @@ final class BridgeMessageTests: XCTestCase {
         return String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]), as: UTF8.self)
     }
 
-    func testEveryExampleOfTheBridgeDecodesAndEncodesBackToItself() throws {
-        let files = try examples()
-        XCTAssertGreaterThanOrEqual(files.count, 2, "no example of the bridge in the test bundle")
-        for file in files {
+    func testEveryMessageOfTheContractDecodesAndEncodesBackToItself() throws {
+        for file in try examples() {
             let original = try Data(contentsOf: file)
             let message = try BridgeMessage(json: original)
             XCTAssertEqual(try canonical(message.json()), try canonical(original), file.lastPathComponent)
@@ -28,6 +46,30 @@ final class BridgeMessageTests: XCTestCase {
             let posted = try BridgeMessage(body: JSONSerialization.jsonObject(with: original), from: page)
             let returned = try JSONSerialization.data(withJSONObject: posted.envelope.foundation)
             XCTAssertEqual(try canonical(returned), try canonical(original), file.lastPathComponent)
+        }
+    }
+
+    func testEveryEventOfTheContractDecodesAndEncodesBackToItself() throws {
+        for file in try examples("evenements") {
+            let original = try Data(contentsOf: file)
+            XCTAssertEqual(try canonical(BridgeMessage(json: original).json()), try canonical(original), file.lastPathComponent)
+        }
+    }
+
+    /// A reply is a bare object, without an envelope. Every message has one, under its name or under its key's.
+    func testEveryReplyOfTheContractDecodesAndEncodesBackToItself() throws {
+        let replies = try examples("reponses")
+        for file in replies {
+            let original = try Data(contentsOf: file)
+            let value = try XCTUnwrap(JSONValue(JSONSerialization.jsonObject(with: original)), file.lastPathComponent)
+            guard case .object = value else { XCTFail("\(file.lastPathComponent) is not an object"); continue }
+            let returned = try JSONSerialization.data(withJSONObject: value.foundation)
+            XCTAssertEqual(try canonical(returned), try canonical(original), file.lastPathComponent)
+        }
+        let names = Set(replies.map(\.lastPathComponent))
+        for message in try examples().map({ $0.deletingPathExtension().lastPathComponent }) {
+            let key = message.components(separatedBy: "--")[0]
+            XCTAssertTrue(names.contains(message + ".json") || names.contains(key + ".json"), "no reply to \(message)")
         }
     }
 
