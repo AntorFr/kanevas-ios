@@ -80,6 +80,14 @@ public enum BridgeRefusal: String, Error {
     case malformed = "message_invalide"
     case unknownVersion = "version_inconnue"
     case unsupported = "non_pris_en_charge"
+    /// The party moved since the page read it; nothing was written.
+    case staleParty = "perimee"
+    case unknownParty = "partie_inconnue"
+    case unknownPackage = "paquet_inconnu"
+    /// A party of that key is on another package, or a package to remove has a party.
+    case partyExists = "partie_existante"
+    /// The lease is no longer active: the party is read only.
+    case lockedParty = "partie_verrouillee"
     /// The bytes of the medium are not on the device.
     case missingMedium = "media_absent"
     /// The bytes are there and cannot be decoded.
@@ -143,12 +151,78 @@ public struct BridgeFields {
 
     public init(_ message: BridgeMessage) { left = message.fields }
 
+    /// An object inside a message, read as strictly.
+    public init(_ value: JSONValue) throws {
+        guard case .object(let fields) = value else { throw BridgeRefusal.malformed }
+        left = fields
+    }
+
     public mutating func text(_ name: String, atMost limit: Int) throws -> String {
         // Counted as JavaScript counts: in UTF-16 units.
         guard case .string(let value)? = left.removeValue(forKey: name), (1...limit).contains(value.utf16.count) else {
             throw BridgeRefusal.malformed
         }
         return value
+    }
+
+    /// A text that matches a pattern of the contract from end to end.
+    public mutating func text(_ name: String, matching pattern: BridgePattern) throws -> String {
+        guard case .string(let value)? = left.removeValue(forKey: name), pattern.matches(value) else {
+            throw BridgeRefusal.malformed
+        }
+        return value
+    }
+
+    /// The JSON text of a document, which the app does not read.
+    public mutating func document(_ name: String) throws -> String {
+        guard case .string(let value)? = left.removeValue(forKey: name), value.utf16.count >= 2 else {
+            throw BridgeRefusal.malformed
+        }
+        return value
+    }
+
+    /// Any text, or null: the field itself must be there.
+    public mutating func textOrNull(_ name: String) throws -> String? {
+        switch left.removeValue(forKey: name) {
+        case .string(let value)?: return value
+        case .null?: return nil
+        default: throw BridgeRefusal.malformed
+        }
+    }
+
+    public mutating func whole(_ name: String, atLeast least: Int64, atMost most: Int64 = 9_007_199_254_740_991) throws -> Int64 {
+        guard case .integer(let value)? = left.removeValue(forKey: name), least <= value, value <= most else {
+            throw BridgeRefusal.malformed
+        }
+        return value
+    }
+
+    /// Each object of a list, read to its end by `read`.
+    public mutating func list<Item>(_ name: String, _ read: (inout BridgeFields) throws -> Item) throws -> [Item] {
+        guard case .array(let values)? = left.removeValue(forKey: name) else { throw BridgeRefusal.malformed }
+        return try values.map { try Self.whole($0, read) }
+    }
+
+    /// The JSON text of a document for each space of a session.
+    public mutating func documents(_ name: String) throws -> [String: String] {
+        guard case .object(let fields)? = left.removeValue(forKey: name) else { throw BridgeRefusal.malformed }
+        var inside = try BridgeFields(.object(fields))
+        return try fields.reduce(into: [:]) { documents, field in
+            guard (1...128).contains(field.key.utf16.count) else { throw BridgeRefusal.malformed }
+            documents[field.key] = try inside.document(field.key)
+        }
+    }
+
+    /// One object, read to its end by `read`, or nil when the field is absent.
+    public mutating func objectIfPresent<Item>(_ name: String, _ read: (inout BridgeFields) throws -> Item) throws -> Item? {
+        try left.removeValue(forKey: name).map { try Self.whole($0, read) }
+    }
+
+    private static func whole<Item>(_ value: JSONValue, _ read: (inout BridgeFields) throws -> Item) throws -> Item {
+        var fields = try BridgeFields(value)
+        let item = try read(&fields)
+        try fields.end()
+        return item
     }
 
     public mutating func flag(_ name: String) throws -> Bool {
@@ -197,5 +271,30 @@ public struct BridgeFields {
     /// To be called once every known field was read.
     public func end() throws {
         guard left.isEmpty else { throw BridgeRefusal.malformed }
+    }
+}
+
+/// The patterns of the names the contract gives, whole: `$` alone would let a final line break through.
+public struct BridgePattern {
+    /// `<universe id>.<session key>.<pen>`.
+    public static let party = BridgePattern("[1-9][0-9]{0,14}\\.[a-z0-9][a-z0-9-]{0,63}\\.[a-z][a-z0-9]{1,11}", atMost: 96)
+    public static let session = BridgePattern("[a-z0-9][a-z0-9-]*", atMost: 64)
+    public static let pen = BridgePattern("[a-z][a-z0-9]{1,11}")
+    /// The id of an entry, `<pen>.<n>`.
+    public static let entry = BridgePattern("[a-z][a-z0-9]{1,11}\\.[1-9][0-9]{0,8}")
+    /// The print of a package.
+    public static let fingerprint = BridgePattern("[0-9a-f]{32}")
+
+    private let expression: NSRegularExpression?
+    private let limit: Int
+
+    private init(_ pattern: String, atMost limit: Int = .max) {
+        expression = try? NSRegularExpression(pattern: "\\A(?:\(pattern))\\z")
+        self.limit = limit
+    }
+
+    func matches(_ text: String) -> Bool {
+        let all = NSRange(location: 0, length: text.utf16.count)
+        return all.length <= limit && expression?.firstMatch(in: text, range: all) != nil
     }
 }
