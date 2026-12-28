@@ -56,6 +56,7 @@ Affichages animés et tenue (branche `table/I6`, en local) : manifeste d'un affi
 - Mode table, **sur le vrai iPad** : le son, la télé (câble, AirPlay), le trousseau, l'écran qui reste allumé, une vraie séance descendue et remontée.
 - Quand `table/A1b` sera fusionnée côté site : reprendre la copie des exemples du pont (`reponses/lire-paquet.json` y gagne `portraits`).
 
+- Essai d'écran intermittent `TableEntryTests` (branche `propre/table`) : juste après un chargement, la vue web pouvait donner la place de ses éléments sans la marge haute (32 points trop haut), le toucher tombait à côté du lien. L'essai attend le titre de la page à sa place avant de toucher.
 - Preuve de la suite entière : jouée par `attester` avant la recette ; `testAppShowsAccountChoicePage` (StubSignInPageUITests) rejoué 3 fois de suite, vert, sur le banc (feature `rouge-kanevas-ios-1`).
 
 ## Pièges

@@ -34,13 +34,13 @@ final class TableEntryTests: XCTestCase {
     func testTheTableOpensOnceATokenIsKept() throws {
         var app = launch()
         let open = app.buttons["openTable"], tokens = app.buttons["tableToken"]
-        XCTAssertTrue(app.webViews.staticTexts["accueil"].waitForExistence(timeout: 30), app.debugDescription)
+        expectPage("accueil", in: app, timeout: 30)
         XCTAssertTrue(app.staticTexts["may sleep"].exists, app.debugDescription)
         // A test cut before its end left its token: another port is another site, so it does not show here.
         XCTAssertFalse(open.exists)
         XCTAssertFalse(tokens.exists)
         app.webViews.links["univers"].tap()
-        XCTAssertTrue(app.webViews.staticTexts["univers"].waitForExistence(timeout: 10))
+        expectPage("univers", in: app)
         app.webViews.links["jetons"].tap()
         XCTAssertTrue(tokens.waitForExistence(timeout: 10), app.debugDescription)
         attachScreenshot("table-token-button", of: app)
@@ -57,11 +57,15 @@ final class TableEntryTests: XCTestCase {
         XCTAssertTrue(app.textFields["universeField"].waitForNonExistence(timeout: 10), app.debugDescription)
 
         // On the home of the site and of a universe, not over the buttons of a page.
+        expectPage("jetons", in: app)
         app.webViews.links["retour"].tap()
         XCTAssertTrue(open.waitForExistence(timeout: 10), app.debugDescription)
+        expectPage("accueil", in: app)
         app.webViews.links["univers"].tap()
+        expectPage("univers", in: app)
         app.webViews.links["fiche"].tap()
         XCTAssertTrue(open.waitForNonExistence(timeout: 10))
+        expectPage("fiche", in: app)
         app.webViews.links["retour"].tap()
         XCTAssertTrue(open.waitForExistence(timeout: 10), app.debugDescription)
 
@@ -94,9 +98,10 @@ final class TableEntryTests: XCTestCase {
         // Back on the site, the token leaves the device, and the way in with it.
         try server.start(status: 404, body: "rien ici", port: port)
         app.buttons["leaveTable"].tap()
-        XCTAssertTrue(app.webViews.links["univers"].waitForExistence(timeout: 30), app.debugDescription)
-        XCTAssertTrue(app.staticTexts["may sleep"].waitForExistence(timeout: 5), "the site keeps the iPad awake")
+        XCTAssertTrue(app.staticTexts["may sleep"].waitForExistence(timeout: 30), "the site keeps the iPad awake")
+        expectPage("accueil", in: app, timeout: 30)
         app.webViews.links["univers"].tap()
+        expectPage("univers", in: app)
         app.webViews.links["jetons"].tap()
         XCTAssertTrue(app.buttons["tableToken"].waitForExistence(timeout: 10))
         app.buttons["tableToken"].tap()
@@ -104,9 +109,22 @@ final class TableEntryTests: XCTestCase {
         XCTAssertFalse(app.debugDescription.contains(token), "the token is shown again")
         app.buttons["removeToken"].tap()
         XCTAssertTrue(app.buttons["removeToken"].waitForNonExistence(timeout: 10))
+        expectPage("jetons", in: app)
         app.webViews.links["retour"].tap()
         XCTAssertTrue(app.webViews.staticTexts["accueil"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["openTable"].exists)
+    }
+
+    /// Waits for the page of this title, at the place where it is drawn: do it before touching a link. Just after a page has
+    /// loaded, the web view can report its elements without the top safe area inset, above where they show, and a tap aimed
+    /// there lands beside the link. The label of `-KANEVAS_SHOW_SLEEP` starts at that inset, and no page content is above it.
+    private func expectPage(_ title: String, in app: XCUIApplication, timeout: TimeInterval = 10,
+                            file: StaticString = #filePath, line: UInt = #line) {
+        let heading = app.webViews.otherElements[title].firstMatch, inset = app.staticTexts["may sleep"]
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            heading.exists && inset.exists && heading.frame.minY >= inset.frame.minY
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: timeout), .completed, app.debugDescription, file: file, line: line)
     }
 
     private func launch(port: Int? = nil) -> XCUIApplication {
