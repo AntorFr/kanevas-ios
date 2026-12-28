@@ -30,7 +30,7 @@ lecture de l'en-tête d'un paquet (`PackageManifest`, pas encore branchée). Ent
 
 Son natif du mode table (branche `table/I2`, en local) : les messages `son` du pont joués hors de la vue web (`SoundOrder` et `SoundBoard` purs,
 `AudioEngine`, `TableSound` qui les relie à la page), évènements `son_fini` et `son_etat`, mode d'arrière-plan `audio`. AD-table-7. Les médias n'ont
-pas encore de magasin : `-KANEVAS_TABLE_MEDIA <dossier>` (Debug) en tient lieu. Exemples du pont : copie datée des 53 fichiers du site.
+pas encore de magasin : `-KANEVAS_TABLE_MEDIA <dossier>` (Debug) en tient lieu. Exemples du pont : copie datée des 55 fichiers du site (commit `4eef08e0`).
 **À l'oreille, sur l'iPad : pas fait** (verrouillage, appel, télé branchée et débranchée, AirPlay).
 
 ## Reste
