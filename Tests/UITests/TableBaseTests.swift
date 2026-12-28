@@ -51,7 +51,7 @@ final class TableBaseTests: XCTestCase {
           lignes = lignes.concat(lues);
         } while (lues.length);
         const ici = lignes.filter((l) => l.origine === 'ici');
-        const suite = ici.every((l, i) => l.id === 'b3.' + (i + 1) && l.rang === 73 + i && l.entree === entree(i + 1));
+        const suite = ici.every((l, i) => l.id === 'b3.' + (i + 1) && l.rang === 86 + i && l.entree === entree(i + 1));
         dire('relu: ' + [partie.version, partie.dernier_n, partie.a_remonter, ici.length, JSON.parse(etats.fil).tour].join(' '));
         dire('suite: ' + suite + ' ' + partie.dernier_rang + ' ' + lignes.length);
         dire('listee: ' + (await seance()).partie);
@@ -69,7 +69,7 @@ final class TableBaseTests: XCTestCase {
         let filed = try XCTUnwrap(numbers.first)
         XCTAssertGreaterThanOrEqual(filed, answered, "a gesture was answered and is not there")
         XCTAssertEqual(numbers, Array(repeating: filed, count: 5), "the journal, the state and the party do not say the same")
-        for line in ["suite: true \(72 + filed) \(72 + filed)", "listee: 7.balise-muette-1.b3", "encore: {\"version\":\(filed + 1)}",
+        for line in ["suite: true \(85 + filed) \(85 + filed)", "listee: 7.balise-muette-1.b3", "encore: {\"version\":\(filed + 1)}",
                      "double: {\"version\":\(filed + 1)}", "perimee: perimee", "supprimer: partie_existante",
                      "supprimer un absent: paquet_inconnu", "hors contrat: message_invalide",
                      "etat: app appareil ecran jeton reseau univers"] {
@@ -100,7 +100,7 @@ final class TableBaseTests: XCTestCase {
         const seance = async () => (await pont({ v: 1, type: 'seances' })).seances[0];
         const entree = (n) => `{"v":1, "n":${n}, "t":"e\\u0301 é"}`;
         const ecrire = (n, version = n - 1) => pont({ v: 1, type: 'ecrire', partie: '7.balise-muette-1.b3', version,
-          entrees: [{ rang: 72 + n, n, id: 'b3.' + n, entree: entree(n), public: null }], etats: { fil: JSON.stringify({ tour: n }) } });
+          entrees: [{ rang: 85 + n, n, id: 'b3.' + n, entree: entree(n), public: null }], etats: { fil: JSON.stringify({ tour: n }) } });
         \(script)
         </script></body></html>
         """
