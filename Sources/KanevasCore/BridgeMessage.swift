@@ -84,7 +84,7 @@ public enum BridgeRefusal: String, Error {
     case staleParty = "perimee"
     case unknownParty = "partie_inconnue"
     case unknownPackage = "paquet_inconnu"
-    /// A party of that key is on another package, or a package to remove has a party.
+    /// A party of that key is on another package, or a package to remove holds a game the server has not wholly received.
     case partyExists = "partie_existante"
     /// The lease is no longer active: the party is read only.
     case lockedParty = "partie_verrouillee"
@@ -92,6 +92,14 @@ public enum BridgeRefusal: String, Error {
     case missingMedium = "media_absent"
     /// The bytes are there and cannot be decoded.
     case unreadableSound = "son_illisible"
+    /// The server cannot be reached.
+    case offline = "hors_reseau"
+    /// No token in the Keychain.
+    case noToken = "jeton_absent"
+    /// The server refuses the token: expired, revoked, or without the right.
+    case tokenRefused = "jeton_refuse"
+    /// A gesture of synchronisation is already running.
+    case busy = "occupe"
     /// The app failed; nothing was done.
     case failed = "echec"
 }
@@ -296,6 +304,8 @@ public struct BridgePattern {
     public static let party = BridgePattern("[1-9][0-9]{0,14}\\.[a-z0-9][a-z0-9-]{0,63}\\.[a-z][a-z0-9]{1,11}", atMost: 96)
     public static let session = BridgePattern("[a-z0-9][a-z0-9-]*", atMost: 64)
     public static let pen = BridgePattern("[a-z][a-z0-9]{1,11}")
+    /// The key of a module of the rules.
+    public static let module = BridgePattern("[a-z][a-z0-9-]*/[a-z][a-z0-9-]*")
     /// The id of an entry, `<pen>.<n>`.
     public static let entry = BridgePattern("[a-z][a-z0-9]{1,11}\\.[1-9][0-9]{0,8}")
     /// The print of a package.

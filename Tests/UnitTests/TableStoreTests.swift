@@ -177,12 +177,75 @@ final class TableStoreTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent("medias").path), [])
     }
 
-    func testAPackageSomethingWasPlayedOnStays() throws {
+    /// A game leaves this device only once the server has all of it, and its lease back.
+    func testAPackageSomethingWasPlayedOnStaysUntilAllOfItIsGivenBack() throws {
         let store = try storeWithParty()
-        try store.follow(key, lease: .returned)
+        _ = try store.write(gesture(1, count: 2, mark: .init(afterN: 2, prints: "{}")))
+        for (lease, sent) in [(TableStore.LeaseStatus.active, 2), (.endAsked, 2), (.returned, 1), (.broken, 1)] as [(TableStore.LeaseStatus, Int64)] {
+            try store.follow(key, acknowledged: sent)
+            try store.follow(key, lease: lease)
+            XCTAssertEqual(refusal { try store.remove(package: self.fingerprint) }, .partyExists, "\(lease)")
+            XCTAssertEqual(try store.party(key).version, 1)
+        }
+        try store.follow(key, acknowledged: 2)
+        // A new lease nothing was played under yet holds it too.
+        try store.file(lease: "{\"bail\":\"b4\"}", of: fingerprint)
         XCTAssertEqual(refusal { try store.remove(package: self.fingerprint) }, .partyExists)
-        XCTAssertEqual(try store.party(key).version, 0)
-        XCTAssertNoThrow(try store.package(fingerprint))
+        try store.file(lease: "{\"bail\":\"b3\"}", of: fingerprint)
+        try store.remove(package: fingerprint)
+        XCTAssertEqual(try store.sessions(), [])
+        XCTAssertEqual(refusal { try store.party(self.key) }, .unknownParty)
+        // Taken away again under the same names, it starts from nothing.
+        try store.file(package: package(), universe: 7, at: Date())
+        XCTAssertEqual(try store.create(party()), 0)
+        XCTAssertEqual(try store.journal(of: key, after: 0, limit: 500).map(\.id), ["srv.1", "srv.2"])
+        XCTAssertEqual(try store.marks(of: key), [])
+    }
+
+    func testTheCopyUnderALeaseGoesBeforeAMoreRecentOne() throws {
+        let store = try storeWithParty()
+        let newer = String(repeating: "6c", count: 16), other = String(repeating: "7d", count: 16)
+        try store.file(lease: "{\"bail\":\"b3\"}", of: fingerprint)
+        try store.file(package: package(other, session: "autre"), universe: 7, at: Date().addingTimeInterval(20))
+        try store.file(package: package(newer), universe: 7, at: Date().addingTimeInterval(10))
+        XCTAssertEqual(try store.sessions().map(\.fingerprint), [other, fingerprint, newer])
+        XCTAssertEqual(try store.held(universe: 7, session: "le-phare-1")?.fingerprint, fingerprint)
+        XCTAssertNil(try store.held(universe: 8, session: "le-phare-1"))
+        XCTAssertNil(try store.held(universe: 7, session: "autre"))
+        try store.follow(key, lease: .returned)
+        XCTAssertEqual(try store.sessions().map(\.fingerprint), [other, newer, fingerprint])
+        XCTAssertNil(try store.held(universe: 7, session: "le-phare-1"))
+    }
+
+    func testTheServerSaysHowFarItHoldsAParty() throws {
+        let store = try storeWithParty()
+        _ = try store.write(gesture(1, count: 4))
+        for (n, rank, left) in [(3, 5, 1), (4, 6, 0), (9, 6, 0), (1, 3, 3), (0, 2, 4)] as [(Int64, Int64, Int64)] {
+            try store.follow(key, acknowledged: n)
+            let party = try store.party(key)
+            XCTAssertEqual([party.uploadedRank, party.toUpload], [rank, left], "up to \(n)")
+        }
+    }
+
+    func testAnAskedLeaseIsRememberedUntilItsAnswer() throws {
+        let store = try storeWithParty()
+        try store.note(leaseAskedOn: fingerprint, universe: 7, session: "le-phare-1")
+        XCTAssertEqual(try TableStore(folder: folder).leaseAsked(universe: 7, session: "le-phare-1"), fingerprint)
+        try store.note(leaseAskedOn: nil, universe: 7, session: "le-phare-1")
+        XCTAssertNil(try store.leaseAsked(universe: 7, session: "le-phare-1"))
+        try store.note(leaseAskedOn: fingerprint, universe: 7, session: "le-phare-1")
+        try store.file(lease: "{\"bail\":\"b3\"}", of: fingerprint)
+        XCTAssertNil(try store.leaseAsked(universe: 7, session: "le-phare-1"))
+    }
+
+    /// The base of the app before the synchronisation opens with what it holds.
+    func testABaseOfTheFirstVersionIsBroughtForward() throws {
+        _ = try storeWithParty()
+        let file = folder.appendingPathComponent("table.sqlite")
+        try Database(file: file).script("ALTER TABLE paquets DROP COLUMN bail_demande; PRAGMA user_version = 1")
+        let store = try TableStore(folder: folder)
+        XCTAssertNil(try store.leaseAsked(universe: 7, session: "le-phare-1"))
+        XCTAssertEqual(try store.sessions().map(\.party), [key])
     }
 
     func testAMediumIsThereOnlyWhole() throws {
@@ -220,8 +283,8 @@ final class TableStoreTests: XCTestCase {
     func testABaseOfANewerAppIsLeftAlone() throws {
         _ = try storeWithParty()
         let file = folder.appendingPathComponent("table.sqlite")
-        try Database(file: file).script("PRAGMA user_version = 2")
-        XCTAssertThrowsError(try TableStore(folder: folder)) { XCTAssertEqual(($0 as? TableStore.NewerBase)?.version, 2) }
+        try Database(file: file).script("PRAGMA user_version = 3")
+        XCTAssertThrowsError(try TableStore(folder: folder)) { XCTAssertEqual(($0 as? TableStore.NewerBase)?.version, 3) }
         XCTAssertEqual(try Database(file: file).first("SELECT count(*) FROM parties") { $0.integer(0) }, 1)
     }
 

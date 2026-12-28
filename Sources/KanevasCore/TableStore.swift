@@ -29,6 +29,9 @@ public final class TableStore {
         case endAsked = "fin_demandee"
         case returned = "rendu"
         case broken = "rompu"
+
+        /// The server gave the pen back to itself: nothing is played here under this lease any more.
+        public var isOver: Bool { self == .returned || self == .broken }
     }
 
     public enum Origin: String {
@@ -103,7 +106,7 @@ public final class TableStore {
     /// The base was written by a newer app: it is left as it is.
     public struct NewerBase: Error { public let version: Int64 }
 
-    private static let version: Int64 = 1
+    private static let version: Int64 = 2
     private let database: Database
     private let mediaFolder: URL
 
@@ -122,12 +125,13 @@ public final class TableStore {
         // disk's own cache.
         try database.script("""
         PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA fullfsync = ON; PRAGMA checkpoint_fullfsync = ON;
-        PRAGMA foreign_keys = ON;
+        PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 2000;
         """)
         try database.transaction {
             let found = try database.first("PRAGMA user_version") { $0.integer(0) } ?? 0
             guard found <= Self.version else { throw NewerBase(version: found) }
             if found < 1 { try database.script(Self.schema) }
+            if found < 2 { try database.script(Self.askedLeases) }
         }
     }
 
@@ -165,6 +169,12 @@ public final class TableStore {
     PRAGMA user_version = 1;
     """
 
+    /// The package a lease was asked on, until the server's answer is known: the answer may be lost and the lease taken.
+    private static let askedLeases = """
+    ALTER TABLE paquets ADD COLUMN bail_demande INTEGER NOT NULL DEFAULT 0;
+    PRAGMA user_version = 2;
+    """
+
     // MARK: Packages
 
     /// Files a package as the server gave it, last of a download. Filed again, it keeps its lease and its party.
@@ -195,13 +205,51 @@ public final class TableStore {
         let pen = try JSONDecoder().decode(Lease.self, from: Data(text.utf8)).bail
         try database.transaction {
             try requirePackage(fingerprint)
-            try database.run("UPDATE paquets SET bail = ?, plume = ? WHERE empreinte = ?", .text(text), .text(pen),
-                             .text(fingerprint))
+            try database.run("UPDATE paquets SET bail = ?, plume = ?, bail_demande = 0 WHERE empreinte = ?", .text(text),
+                             .text(pen), .text(fingerprint))
         }
     }
 
-    /// Most recent first. Under a lease, the party is the one of that lease: another pen has its own.
+    /// Notes that the lease of a session is being asked on this package, or that nothing is asked any more (nil).
+    public func note(leaseAskedOn fingerprint: String?, universe: Int64, session: String) throws {
+        try database.run("UPDATE paquets SET bail_demande = (empreinte IS ?) WHERE univers = ? AND seance = ?",
+                         .init(fingerprint), .integer(universe), .text(session))
+    }
+
+    /// The package the lease of a session was asked on, when the answer never came.
+    public func leaseAsked(universe: Int64, session: String) throws -> String? {
+        try database.first("SELECT empreinte FROM paquets WHERE univers = ? AND seance = ? AND bail_demande = 1",
+                           .integer(universe), .text(session)) { $0.text(0) ?? "" }
+    }
+
+    /// The copy of a session this device holds the pen of: the one being played, or about to be. Nil once the lease is over.
+    public func held(universe: Int64, session: String) throws -> Session? {
+        let copy = try sessions().first { $0.universe == universe && $0.key == session && $0.lease != nil }
+        guard let party = try copy?.party.map(party) else { return copy }
+        return party.lease.isOver ? nil : copy
+    }
+
+    /// Most recent first, but for this: among the copies of one session, the one whose lease holds goes before the others,
+    /// so that a session downloaded again never hides the game under way. Under a lease, the party is the one of that lease:
+    /// another pen has its own.
     public func sessions() throws -> [Session] {
+        var order: [String] = [], copies: [String: [Session]] = [:]
+        for copy in try packages() {
+            let name = "\(copy.universe).\(copy.key)"
+            if copies[name] == nil { order.append(name) }
+            copies[name, default: []].append(copy)
+        }
+        return try order.flatMap { name in
+            let all = copies[name] ?? []
+            let playing = try all.filter { copy in
+                guard copy.lease != nil else { return false }
+                return try copy.party.map { try !self.party($0).lease.isOver } ?? true
+            }
+            return playing + all.filter { !playing.contains($0) }
+        }
+    }
+
+    private func packages() throws -> [Session] {
         try database.all("""
         SELECT univers, seance, titre, empreinte, version_format, version_kanevas, descendu_le, manques, bail,
           (SELECT cle FROM parties WHERE empreinte_paquet = p.empreinte AND (p.plume IS NULL OR parties.plume = p.plume)
@@ -223,17 +271,28 @@ public final class TableStore {
         return text
     }
 
-    /// Removes a package nothing was played on, and the media no other package lists.
+    /// Removes a package, what was played on it, and the media no other package lists. Refused while a lease holds, or while
+    /// the server lacks a single entry: a game leaves this device only once it is elsewhere.
     public func remove(package fingerprint: String) throws {
         try database.transaction {
             try requirePackage(fingerprint)
-            let parties = try database.first("SELECT count(*) FROM parties WHERE empreinte_paquet = ?",
-                                             .text(fingerprint)) { $0.integer(0) }
-            guard parties == 0 else { throw BridgeRefusal.partyExists }
+            let parties = try database.all("SELECT cle FROM parties WHERE empreinte_paquet = ?", .text(fingerprint)) {
+                $0.text(0) ?? ""
+            }.map(party)
+            guard parties.allSatisfy({ $0.lease.isOver && $0.toUpload == 0 }) else { throw BridgeRefusal.partyExists }
+            // A lease with no party yet: the server still says this device holds the session.
+            let pen = try database.first("SELECT plume FROM paquets WHERE empreinte = ?", .text(fingerprint)) { $0.text(0) } ?? nil
+            guard pen == nil || parties.contains(where: { $0.pen == pen }) else { throw BridgeRefusal.partyExists }
             let own = try database.all("""
             SELECT sha256 FROM medias_paquets WHERE empreinte = ?1
             EXCEPT SELECT sha256 FROM medias_paquets WHERE empreinte <> ?1
             """, .text(fingerprint)) { $0.text(0) ?? "" }
+            for party in parties {
+                for table in ["etats", "journal", "reperes"] {
+                    try database.run("DELETE FROM \(table) WHERE partie = ?", .text(party.key))
+                }
+                try database.run("DELETE FROM parties WHERE cle = ?", .text(party.key))
+            }
             try database.run("DELETE FROM paquets WHERE empreinte = ?", .text(fingerprint))
             // The files before the commit: cut between the two, the package is still listed, with its media missing, and can
             // be removed again. The other way round would leave files nothing names.
@@ -426,6 +485,15 @@ public final class TableStore {
         try database.all("SELECT apres_n, empreintes FROM reperes WHERE partie = ? ORDER BY apres_n", .text(key)) {
             Mark(afterN: $0.integer(0), prints: $0.text(1) ?? "")
         }
+    }
+
+    /// The server holds the entries of this party up to number `n`. It may be less than what it had acknowledged: what it lost
+    /// is sent again.
+    public func follow(_ key: String, acknowledged n: Int64) throws {
+        let party = try party(key)
+        // Every entry written here has its number, one after the other: the last ones, whatever the package held before.
+        let rank = party.lastRank - (party.lastN - min(n, party.lastN))
+        try follow(key, uploadedRank: max(party.startRank, rank))
     }
 
     /// What an upload changes: how far the server has it, and where the lease stands. Only an active lease writes.
