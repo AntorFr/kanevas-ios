@@ -47,6 +47,23 @@ Unit tests of the base: `TableStoreTests` on real files, among them a copy taken
 base, about a millisecond each; the same state print came back after a kill of the app, then of the page's process. **Only a real iPad**
 tells the time a gesture takes on its disk, and what a power cut leaves.
 
+`TablePlayersTests` (UI, table mode) pushes views through the real bridge and reads the players' page: the last view alone at a late plugging, the
+media of that view only, no bridge, a view pushed live, the view back after unplugging. A UI test cannot plug the simulator's external
+display (`simctl` does not reach its service from inside the simulator), so `-KANEVAS_TABLE_FAKE_SCREEN` (Debug only) shows a button that plugs the lower half of
+the iPad in place of a screen; everything after the scene of the system is the real code. `PlayersViewTests` (unit) holds the message `joueurs` to
+the contract. **The real scene is checked by hand**, in the table mode:
+
+```sh
+xcrun simctl io <device> screenConfig --display=external power on      # and off
+xcrun simctl io <device> screenConfig --display=external geometry 1920x1080
+xcrun simctl io <device> screenshot --display=external players.png
+```
+
+Done there on 2026-12-28 (iPad Air 13, iOS 27.3), on the site's own players' screen (`AntorFr/kanevas`, commit `332fb45b`): plugged before and after the
+app, unplugged and plugged again, either page's process killed, another app opened then back, a second window asked for and closed; filmed
+through five kills and three pluggings, never a white frame. The simulator mirrors no app, Apple's included: **only a real iPad** proves
+that the site mode is still mirrored, AirPlay, a real television, its sound, and anything before iPadOS 27.
+
 Unit tests of the table: `LocalRouterTests`, `ByteRangeTests`, `BridgeMessageTests`, `PackageManifestTests`, and `AppSchemeHandlerTests`, for
 which `App/Table/AppSchemeHandler.swift` is compiled into the unit bundle (no host app) and played against a double of `WKURLSchemeTask`.
 The bridge examples in `Tests/UnitTests/Fixtures/pont/` are a dated copy of the site's (see the README there): `BridgeMessageTests` decodes and

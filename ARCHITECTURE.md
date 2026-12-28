@@ -110,7 +110,7 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   `BridgeGate` refuses, before reading anything, a message that does not come from the main frame of `kanevas-local://localhost`: a
   handler is visible from every frame, an isolated display included. The envelope is generic (`BridgeMessage`, `JSONValue`): the app
   files and forwards, it holds **no game rule**; texts cross byte for byte. It acts on
-  `son` (AD-table-7), on the messages of the local base and on `etat` (AD-table-8); the others answer `non_pris_en_charge`. The app speaks to the page through `window.__kanevas.recevoir(event)`
+  `son` (AD-table-7), on the messages of the local base and on `etat` (AD-table-8), on `joueurs` (AD-table-9); the others answer `non_pris_en_charge`. The app speaks to the page through `window.__kanevas.recevoir(event)`
   (`PageEvents`); an event no page hears is lost, the page asks for the state when it opens.
 - **AD-table-6 — The table's page never speaks to a server.** A content rule list blocks http(s) and ws(s) in its view, and it is given no
   token. Synchronising will be native code, with a token kept in the Keychain. If the rules cannot be installed the pages load
@@ -140,6 +140,20 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   no message for it. A base that does not open is never replaced, and one written by a newer app is left alone. Rejected: one JSON file
   per session (a gesture must be all or nothing across the journal and the states); the state in the page's web storage (the
   system may empty it).
+- **AD-table-9 — The players' screen is a second scene, with a page of its own that is only handed views.** The screen plugged into the iPad
+  (cable or AirPlay) is a scene the system creates by itself: `PlayerScreen` is shared for that reason, and keeps the last view, so that a
+  screen plugged back shows it without a gesture. `PlayersPage` loads the site's players' screen through the door `joueurs`: **no
+  bridge, no network, no storage, no touch**. It is handed the event `vue`, which is what the game master's page built, and it may read the media
+  **the last view names, by token**: a print, even a true one, answers 404. The app does not check what a view says: leaving secrets out is
+  the page's work (no game rule here). « Loaded » comes before the site has fetched this screen and an event nobody hears is lost, so the app
+  waits for `window.__kanevas`, and for a first drawing, before it sends and uncovers: until then the screen is black, never the white of
+  an empty page. Events cross as a text with its keys sorted: WebKit hands objects over as dictionaries, and the players would see
+  a list change its order at each gesture. The order the page gave is lost before that, in the message itself: an order that
+  matters must be a list. From iPadOS 27 the scene comes only to an app that registers a scene accessory: `ExternalScreenRequest`,
+  in the table's view and nowhere else. Before, it always comes, and gets no window outside the table mode: in both cases the site mode is mirrored
+  as it was. `UIApplicationSupportsMultipleScenes` is true for that second scene (the simulator does without, Apple's text says that UIKit then
+  never creates more than one), and the app delegate closes a second window on the iPad: two tables would write in one
+  base. Rejected: the view of the game master mirrored (everything secret is on it); the players' view given the package (one mistake of a screen would show it).
 - **AD-7 — Distribution.** Sideload, free Apple ID; no signing secret in the repository or the chain. The bench builds for the simulator only.
 - **AD-8 — Deployment.** None on the cluster: the app consumes deployed Kanevas. Nothing goes to `k8s-home-lab`.
 
@@ -147,4 +161,5 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
 
 Only the HTTPS base URL is loaded: App Transport Security stays at its default in the Release configuration. The Debug configuration, the one the test bench builds, adds `NSAllowsLocalNetworking` only, so the stub can be served over plain HTTP on localhost or a local address; no `NSAllowsArbitraryLoads` anywhere.
 
-No JavaScript bridge is exposed to the site's view, which loads remote pages. The table's view has one, reserved to the main frame of the embedded pages (AD-table-5), and no network (AD-table-6).
+No JavaScript bridge is exposed to the site's view, which loads remote pages. The table's view has one, reserved to the main frame of the embedded pages (AD-table-5), and no network (AD-table-6). The players' view has the
+embedded pages and the media of the last view, and nothing else (AD-table-9).

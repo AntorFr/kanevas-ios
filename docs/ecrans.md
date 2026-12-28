@@ -8,6 +8,7 @@
 | E-1 | Kanevas web view (full screen) | child | everything: sign in (Authelia page), map, sheets. All content is Kanevas'; the app draws nothing around it. |
 | E-2 | Kanevas unreachable | child | reads "Kanevas is unreachable", taps **Retry** |
 | E-3 | Table mode (full screen) | game master | plays a session without a network, on the embedded pages of Kanevas. Not reachable from the app yet: Debug launch argument only. |
+| E-4 | Players' screen (the screen plugged into the iPad, full screen) | the players, who only watch | see what the game master shows. Takes no touch. Only while E-3 is open. |
 
 | Actor | E-1 | E-2 |
 |---|---|---|
@@ -32,6 +33,10 @@
   message, « Cette version de l’app ne contient pas les pages de la table. » (`tableSiteMissing`). Page ended by iPadOS: loaded again
   at the same address. A web link opens in the system browser. Today the embedded home page says that it cannot load its
   universes: no session data reaches it yet.
+- **E-4**: black while its page loads (under a second in the simulator), then the last view; before any view, the waiting picture of the
+  site. Unplugged then plugged again, or page ended by iPadOS: the last view comes back by itself. Out of E-3 the plugged screen mirrors the iPad, as
+  before. The iPad left for another app: iPadOS takes the screen away after a few seconds, and gives it back at the return.
+  Not there yet: an animated display is a black screen, because the app does not serve the files of its archive.
 
 ## E-2 detail (kanevas-ios-hors-reseau)
 
