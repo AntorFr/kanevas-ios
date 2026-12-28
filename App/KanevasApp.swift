@@ -4,7 +4,11 @@ import SwiftUI
 struct KanevasApp: App {
     var body: some Scene {
         WindowGroup {
-            RootView()
+            if TableLaunch.requested {
+                TableView()
+            } else {
+                RootView()
+            }
         }
     }
 }

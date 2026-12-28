@@ -9,6 +9,13 @@ final class StatusServer {
     private let lock = NSLock()
     private var status = 200
     private var body = ""
+    private var connections = 0
+
+    /// How many connections it was asked for since it started.
+    var accepted: Int {
+        lock.lock(); defer { lock.unlock() }
+        return connections
+    }
 
     /// Answers `status` with `body` from now on.
     func respond(status: Int, body: String) {
@@ -53,6 +60,7 @@ final class StatusServer {
         while true {
             let client = accept(fd, nil, nil)
             if client < 0 { return }
+            lock.lock(); connections += 1; lock.unlock()
             DispatchQueue.global().async { [weak self] in self?.serve(client) }
         }
     }

@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "type": "son",
+  "ordre": "demarrer",
+  "id": "s-1",
+  "nom": "Pluie sur la tôle",
+  "boucle": true,
+  "coupe": false,
+  "volume": 0.35,
+  "gain_db": -3.5,
+  "fondu": 1,
+  "reglages": { "au_dela": 9007199254740991, "zero": 0, "liste": [1, true, null, "", {}] }
+}

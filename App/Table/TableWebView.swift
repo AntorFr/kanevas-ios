@@ -1,0 +1,170 @@
+import SwiftUI
+import WebKit
+import KanevasCore
+
+/// The table mode (AD-table-1): the embedded pages of Kanevas, full screen, served without a network.
+struct TableView: View {
+    var onMessage: BridgeGate.Receiver = BridgeGate.takesNothing
+
+    var body: some View {
+        if let site = EmbeddedSite.folder() {
+            TableWebView(site: site, startPath: TableLaunch.startPath, onMessage: onMessage)
+                .ignoresSafeArea()
+                .background(Color.black.ignoresSafeArea())
+        } else {
+            Text("Cette version de l’app ne contient pas les pages de la table.")
+                .multilineTextAlignment(.center)
+                .padding()
+                .accessibilityIdentifier("tableSiteMissing")
+        }
+    }
+}
+
+/// The built site copied into the app by `Scripts/embed-web.sh`; absent when the app was built without it.
+enum EmbeddedSite {
+    static func folder() -> URL? {
+        guard let folder = TableLaunch.siteOverride ?? Bundle.main.resourceURL?.appendingPathComponent("Web"),
+              FileManager.default.fileExists(atPath: folder.appendingPathComponent("index.html").path) else { return nil }
+        return folder
+    }
+}
+
+/// Launch arguments of the table mode, Debug only: until the mode has its own entry in the app, they are the only way in.
+enum TableLaunch {
+    #if DEBUG
+    /// `-KANEVAS_TABLE` opens the app in table mode.
+    static var requested: Bool { ProcessInfo.processInfo.arguments.contains("-KANEVAS_TABLE") }
+    /// `-KANEVAS_TABLE_PATH <path>` chooses the first address.
+    static var startPath: String { value(of: "-KANEVAS_TABLE_PATH") ?? "/" }
+    /// `-KANEVAS_TABLE_SITE <folder>` serves another folder than the embedded one (UI tests, simulator).
+    static var siteOverride: URL? { value(of: "-KANEVAS_TABLE_SITE").map { URL(fileURLWithPath: $0, isDirectory: true) } }
+
+    private static func value(of name: String) -> String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: name), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
+    #else
+    static let requested = false
+    static let startPath = "/"
+    static let siteOverride: URL? = nil
+    #endif
+}
+
+/// The game master's web view. Its configuration is its own: the local scheme and the bridge are never given to the view
+/// of the site, which loads remote pages.
+struct TableWebView: UIViewRepresentable {
+    let site: URL
+    let startPath: String
+    let onMessage: BridgeGate.Receiver
+
+    func makeCoordinator() -> TableNavigation { TableNavigation() }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .default()
+        configuration.setURLSchemeHandler(AppSchemeHandler(router: LocalRouter(site: site, door: .gm)),
+                                          forURLScheme: LocalAddress.scheme)
+        configuration.userContentController.addScriptMessageHandler(BridgeGate(receiver: onMessage),
+                                                                    contentWorld: .page, name: BridgeGate.name)
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        view.navigationDelegate = context.coordinator
+        view.isOpaque = false
+        view.backgroundColor = .black
+        #if DEBUG
+        if #available(iOS 16.4, *) { view.isInspectable = true }
+        #endif
+        let start = LocalAddress.url(path: startPath)
+        NetworkBlock.install(in: configuration.userContentController) { [weak view] in
+            if let start { view?.load(URLRequest(url: start)) }
+        }
+        return view
+    }
+
+    func updateUIView(_ view: WKWebView, context: Context) {}
+}
+
+/// Forbids the table's view every network load. The page has no reason to make one; a stray image address must not make a
+/// game depend on the network, nor tell a server what is being played.
+enum NetworkBlock {
+    /// Compiled once, then read back from the store: compiling costs up to two seconds. Change it with the rules.
+    private static let identifier = "kanevas-table-no-network-1"
+    private static let rules = """
+    [{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}},
+     {"trigger":{"url-filter":"^wss?://"},"action":{"type":"block"}}]
+    """
+
+    /// Calls `done` on the main thread, whatever happens: without the rules the pages still play, so a failure to compile
+    /// them does not close the table.
+    static func install(in controller: WKUserContentController, then done: @escaping () -> Void) {
+        let finish = { (list: WKContentRuleList?) in
+            if let list { controller.add(list) } else { NSLog("Kanevas table: network block not installed") }
+            done()
+        }
+        guard let store = WKContentRuleListStore.default() else { return finish(nil) }
+        store.lookUpContentRuleList(forIdentifier: identifier) { list, _ in
+            if let list { return finish(list) }
+            store.compileContentRuleList(forIdentifier: identifier, encodedContentRuleList: rules) { list, _ in finish(list) }
+        }
+    }
+}
+
+/// The bridge's door, `webkit.messageHandlers.kanevas`: one place judges who speaks and reads the envelope (AD-table-5).
+/// What a message does belongs to the receiver.
+final class BridgeGate: NSObject, WKScriptMessageHandlerWithReply {
+    typealias Reply = (Result<JSONValue, BridgeRefusal>) -> Void
+    /// Called on the main thread; `Reply` must be called once, on the main thread.
+    typealias Receiver = (BridgeMessage, @escaping Reply) -> Void
+
+    static let name = "kanevas"
+    static let takesNothing: Receiver = { _, reply in reply(.failure(.unsupported)) }
+
+    private let receiver: Receiver
+
+    init(receiver: @escaping Receiver) { self.receiver = receiver }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        let origin = message.frameInfo.securityOrigin
+        let sender = BridgeSender(isMainFrame: message.frameInfo.isMainFrame, scheme: origin.protocol, host: origin.host)
+        do {
+            receiver(try BridgeMessage(body: message.body, from: sender)) { result in
+                switch result {
+                case .success(let value): replyHandler(value.foundation, nil)
+                case .failure(let refusal): replyHandler(nil, refusal.rawValue)
+                }
+            }
+        } catch {
+            replyHandler(nil, (error as? BridgeRefusal ?? .malformed).rawValue)
+        }
+    }
+}
+
+/// The delegate of the table's view, apart from the site's `NavigationCoordinator`: other rules, and a page to bring back.
+final class TableNavigation: NSObject, WKNavigationDelegate {
+    private let opener: URLOpening
+
+    init(opener: URLOpening = URLOpener.current) { self.opener = opener }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        let url = navigationAction.request.url
+        switch LocalAddress.decide(url: url, isMainFrame: navigationAction.targetFrame?.isMainFrame ?? false,
+                                   isNewWindow: navigationAction.targetFrame == nil) {
+        case .allow:
+            decisionHandler(.allow)
+        case .openExternally:
+            if let url { opener.open(url) }
+            decisionHandler(.cancel)
+        case .refuse:
+            decisionHandler(.cancel)
+        }
+    }
+
+    /// iPadOS may end the page's process (memory, return from the background) and leaves a blank view. The page is loaded
+    /// again where it was: what was played is filed by the app, not held by the page.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard let url = LocalAddress.contains(webView.url) ? webView.url : LocalAddress.url(path: "/") else { return }
+        webView.load(URLRequest(url: url))
+    }
+}

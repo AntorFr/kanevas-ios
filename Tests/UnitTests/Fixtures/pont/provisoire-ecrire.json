@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "type": "ecrire",
+  "partie": "le-phare-1",
+  "version": 12,
+  "entrees": [
+    {
+      "rang": 31,
+      "n": 12,
+      "id": "b3.12",
+      "entree": "{\"v\":1,\"id\":\"b3.12\",\"dit\":\"Le gardien d’Aube-Claire répond : « Non. »\",\"b\":1.50,\"a\":2}",
+      "public": null
+    },
+    { "rang": 32, "n": 13, "id": "b3.13", "entree": "{ \"espaces\" :  \"gardés\\n\" }", "public": "{\"ref\":\"k7f2qd\"}" }
+  ],
+  "etats": { "fil": "{\"scene\":\"quai\"}", "episode:c1": "{\"tour\":3,\"vide\":[]}" }
+}

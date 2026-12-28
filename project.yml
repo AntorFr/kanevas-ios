@@ -19,7 +19,9 @@ targets:
     configFiles:
       Debug: Config/Kanevas.xcconfig
       Release: Config/Kanevas.xcconfig
-    sources: [App]
+    sources:
+      - path: App
+        excludes: [Web]
     dependencies:
       - package: KanevasCore
     info:
@@ -52,6 +54,15 @@ targets:
               ;;
           esac
     postBuildScripts:
+      # The built site, copied into App/Web/ by Scripts/embed-web.sh and never committed. A script, not a resource: Xcode
+      # refuses to build when a referenced folder is missing, and the bench builds without it (the table mode then says
+      # that its pages are missing).
+      - name: Embed the Kanevas site (App/Web)
+        basedOnDependencyAnalysis: false
+        script: |
+          web="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Web"
+          rm -rf "$web"
+          if [ -d "$SRCROOT/App/Web" ]; then ditto "$SRCROOT/App/Web" "$web"; fi
       # Debug only (the bench): plain HTTP to local addresses so the stub can be served; Release keeps ATS at its
       # default, and NSAllowsArbitraryLoads is never set (ARCHITECTURE.md, Security).
       - name: ATS local networking (Debug)
@@ -69,6 +80,12 @@ targets:
     sources:
       - path: Tests/UnitTests
         optional: true
+        excludes: [Fixtures]
+      - path: Tests/UnitTests/Fixtures
+        type: folder
+        buildPhase: resources
+      # Played against a double of WKURLSchemeTask: this bundle has no host app.
+      - path: App/Table/AppSchemeHandler.swift
     dependencies:
       - package: KanevasCore
     settings:
