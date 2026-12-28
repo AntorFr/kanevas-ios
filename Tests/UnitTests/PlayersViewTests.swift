@@ -35,6 +35,14 @@ final class PlayersViewTests: XCTestCase {
         XCTAssertNil(try PlayersView(example("joueurs--artefact")).print(ofToken: "jlm3tvui0"), "the view before")
     }
 
+    func testOnlyTheDisplayOfTheViewLeadsToItsArchive() throws {
+        let view = try PlayersView(example("joueurs--artefact")), print = String(repeating: "000d", count: 16)
+        XCTAssertEqual(view.print(ofDisplay: "tableau-de-course"), print)
+        for other in [print, "autre-tableau", ""] { XCTAssertNil(view.print(ofDisplay: other), other) }
+        XCTAssertNil(view.print(ofToken: "tableau-de-course"))
+        XCTAssertNil(try PlayersView(example("joueurs")).print(ofDisplay: "tableau-de-course"), "the view before")
+    }
+
     func testAMessageOutOfTheContractIsRefused() throws {
         let print = JSONValue.string(String(repeating: "a", count: 64))
         let wrong: [(String, JSONValue?)] = [

@@ -82,6 +82,8 @@ final class PlayerScreen {
         // A token, then its print, then its bytes: a medium the last view does not name is not there for this page.
         let router = LocalRouter(site: source.site, door: .players, media: { [weak self] token in
             self?.last?.print(ofToken: token).flatMap(source.media)
+        }, display: { [weak self] key in
+            self?.last?.print(ofDisplay: key).flatMap(source.media)
         })
         let page = PlayersPage(router: router)
         if let last { page.show(last.event) }

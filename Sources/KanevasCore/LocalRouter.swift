@@ -91,15 +91,19 @@ public struct LocalRouter {
     private let site: URL
     private let door: Door
     private let media: (String) -> LocalFile?
+    private let display: (String) -> LocalFile?
 
     /// - Parameters:
     ///   - site: the folder of the built site (its `index.html` at the root).
     ///   - media: the medium filed under a SHA-256 print, if this view may see it. The players' view is given a lookup
     ///     limited to what it was shown.
-    public init(site: URL, door: Door, media: @escaping (String) -> LocalFile? = { _ in nil }) {
+    ///   - display: the archive of an animated display, by its print for the game master, by its key for the players.
+    public init(site: URL, door: Door, media: @escaping (String) -> LocalFile? = { _ in nil },
+                display: @escaping (String) -> LocalFile? = { _ in nil }) {
         self.site = site
         self.door = door
         self.media = media
+        self.display = display
     }
 
     public func answer(_ request: LocalRequest) -> LocalResponse {
@@ -128,6 +132,8 @@ public struct LocalRouter {
         case "api":
             return Self.json(404, message: "Cette donnée n’est pas disponible hors ligne.", code: "hors_ligne")
         case "_app":
+            guard parts.count >= 3 else { return Self.notFound }
+            if parts[1] == "artefacts" { return displayFile(parts[2], path: parts.dropFirst(3).joined(separator: "/")) }
             guard parts.count == 3, parts[1] == "medias", let file = media(parts[2]) else { return Self.notFound }
             return Self.serve(file, range: range)
         default:
@@ -138,6 +144,37 @@ public struct LocalRouter {
         guard let file = siteFile(parts) else { return Self.notFound }
         return Self.serve(file, range: range)
     }
+
+    /// One file of an animated display, read out of its archive. An address that ends at the display opens its first page.
+    private func displayFile(_ key: String, path: String) -> LocalResponse {
+        guard let archive = display(key).flatMap({ DisplayArchive(at: $0.url) }) else { return Self.notFound }
+        let wanted = path.isEmpty ? archive.entry ?? "" : path
+        var response: LocalResponse
+        if path.isEmpty, wanted.contains("/") {
+            // In a folder: the files beside the page are found from the page's own address, so the frame goes there.
+            let address = wanted.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+            let page = "<!doctype html><script>location.replace(\"./\(address)\")</script>"
+            response = Self.respond(200, type: MimeType.forExtension("html"), data: Data(page.utf8))
+        } else {
+            guard let data = archive.file(wanted) else { return Self.notFound }
+            response = Self.respond(200, type: MimeType.forExtension((wanted as NSString).pathExtension), data: data)
+        }
+        response.headers.merge(Self.displayHeaders) { $1 }
+        return response
+    }
+
+    /// What the site serves a display with (`politiqueArtefact`), its own origin replaced by this scheme: a frame without an
+    /// origin has no « self ». It draws, and reaches nothing: no connection, no form, no storage, not the page around it.
+    private static let displayHeaders: [String: String] = {
+        let own = LocalAddress.scheme + ":"
+        return ["Content-Security-Policy": """
+            sandbox allow-scripts; default-src 'none'; script-src \(own) 'unsafe-inline'; style-src \(own) 'unsafe-inline'; \
+            img-src \(own) data: blob:; font-src \(own) data:; connect-src 'none'; form-action 'none'; base-uri 'none'; \
+            frame-ancestors \(own)
+            """,
+            // A module, a font or a picture for a canvas is asked for with `Origin: null`.
+            "Access-Control-Allow-Origin": "*", "Referrer-Policy": "no-referrer"]
+    }()
 
     /// The page itself, with the tag that tells the site it runs in the app.
     private func index() -> LocalResponse {

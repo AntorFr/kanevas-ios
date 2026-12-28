@@ -9,16 +9,20 @@ public struct PlayersView: Equatable {
     public let event: BridgeMessage
     /// The print of each medium the view names, by the token it is named by.
     private let media: [String: String]
+    /// The print of the archive of the animated display it shows, by its key.
+    private let displays: [String: String]
 
     public init(_ message: BridgeMessage) throws {
         var fields = BridgeFields(message)
         event = BridgeMessage(type: "vue", fields: ["vue": try fields.object("vue")])
         media = try fields.prints("medias", namedBy: .token)
-        // Checked as the contract does, not used yet: the app does not open the archives of the animated displays.
-        _ = try fields.prints("artefacts", namedBy: .displayName)
+        displays = try fields.prints("artefacts", namedBy: .displayName)
         try fields.end()
     }
 
     /// The print behind an address of the players' page; nil for anything this view does not name, a true print included.
     public func print(ofToken token: String) -> String? { media[token] }
+
+    /// The print of the archive of a display this view shows; nil for any other.
+    public func print(ofDisplay key: String) -> String? { displays[key] }
 }
