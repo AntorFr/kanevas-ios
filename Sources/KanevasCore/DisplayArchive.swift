@@ -7,7 +7,9 @@ import Foundation
 public struct DisplayArchive {
     /// The largest file read, that of the site: an archive cannot grow in memory.
     static let limit = 16 * 1024 * 1024
-    private static let manifestName = "manifeste.json"
+    static let manifestName = "manifeste.json"
+    /// What a system leaves in an archive without being asked: the site passes over it, so the package does not list it.
+    private static let leftovers: Set<Substring> = ["__MACOSX", ".DS_Store", "Thumbs.db", "desktop.ini"]
 
     private struct Place { let offset, packed, size: Int; let deflated: Bool }
 
@@ -36,7 +38,9 @@ public struct DisplayArchive {
                   let offset = Self.number(bytes, place + 42, 4), let name = Self.slice(bytes, place + 46, nameLength) else { return nil }
             place += 46 + nameLength + extra + note
             guard flags & 1 == 0, method == 0 || method == 8, size <= Self.limit, method == 8 || packed == size else { continue }
-            files[String(decoding: name, as: UTF8.self)] = Place(offset: offset, packed: packed, size: size, deflated: method == 8)
+            let path = String(decoding: name, as: UTF8.self)
+            guard Self.leftovers.isDisjoint(with: path.split(separator: "/")) else { continue }
+            files[path] = Place(offset: offset, packed: packed, size: size, deflated: method == 8)
         }
         self.files = files
     }

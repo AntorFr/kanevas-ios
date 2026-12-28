@@ -44,6 +44,17 @@ final class DisplayArchiveTests: XCTestCase {
         for absent in ["", "js", "js/", "../index.html", "/index.html", "INDEX.HTML"] { XCTAssertNil(archive.file(absent), absent) }
     }
 
+    /// What a Mac or a PC adds to an archive is not in the list of the package.
+    func testTheLeftoversOfASystemAreNotFiles() {
+        for name in ["x/.DS_Store", "x/Thumbs.db", "__MACOSX/js"] {
+            var bytes = Self.flat
+            while let place = bytes.range(of: Data("js/ecran.js".utf8)) { bytes.replaceSubrange(place, with: Data(name.utf8)) }
+            let archive = DisplayArchive(bytes)
+            XCTAssertNil(archive?.file(name), name)
+            XCTAssertEqual(archive?.entry, "index.html", name)
+        }
+    }
+
     /// Cut or altered anywhere, it is read in part or not at all, and never brings the app down.
     func testADamagedArchiveIsOnlyAbsent() {
         XCTAssertNil(DisplayArchive(Data()))
@@ -90,8 +101,25 @@ final class DisplayArchiveTests: XCTestCase {
         XCTAssertEqual(ask("/_app/artefacts/deep/pages/la%20carte.html").body, .data(Data("<h1>carte</h1>".utf8)))
     }
 
-    private func ask(_ address: String) -> LocalResponse {
-        let router = LocalRouter(site: folder, door: .players, display: { [folder] in
+    /// It names the fields the players must not see, and may hold their first values.
+    func testTheManifestIsForTheGameMasterOnly() {
+        XCTAssertEqual(ask("/_app/artefacts/flat/manifeste.json", door: .gm).status, 200)
+        for address in ["manifeste.json", "/manifeste.json", "%6Danifeste.json", "manifeste%2Ejson", "manifeste.json/", "manifeste.json?v=1"] {
+            XCTAssertEqual(ask("/_app/artefacts/flat/" + address).status, 404, address)
+        }
+    }
+
+    /// A frame draws whatever text it is answered: on the television, an absent file says nothing.
+    func testAnAbsentFileIsAnsweredWithoutAWord() {
+        for address in ["absent/", "flat/absent.html", "flat/manifeste.json"] {
+            let response = ask("/_app/artefacts/" + address)
+            XCTAssertEqual(response.status, 404, address)
+            XCTAssertEqual(response.body, .data(Data()), address)
+        }
+    }
+
+    private func ask(_ address: String, door: LocalRouter.Door = .players) -> LocalResponse {
+        let router = LocalRouter(site: folder, door: door, display: { [folder] in
             LocalFile(url: folder!.appendingPathComponent($0), size: 0, type: "application/zip")
         })
         return router.answer(LocalRequest(method: "GET", url: URL(string: "kanevas-local://localhost" + address)!, range: nil))

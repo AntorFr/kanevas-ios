@@ -147,7 +147,11 @@ public struct LocalRouter {
 
     /// One file of an animated display, read out of its archive. An address that ends at the display opens its first page.
     private func displayFile(_ key: String, path: String) -> LocalResponse {
-        guard let archive = display(key).flatMap({ DisplayArchive(at: $0.url) }) else { return Self.notFound }
+        // Without a word: the frame would write it on the television.
+        let absent = Self.respond(404, type: MimeType.forExtension("html"), data: Data())
+        guard let archive = display(key).flatMap({ DisplayArchive(at: $0.url) }) else { return absent }
+        // The manifest names the fields reserved to the game master, and may hold what they start with.
+        guard door == .gm || path != DisplayArchive.manifestName else { return absent }
         let wanted = path.isEmpty ? archive.entry ?? "" : path
         var response: LocalResponse
         if path.isEmpty, wanted.contains("/") {
@@ -156,7 +160,7 @@ public struct LocalRouter {
             let page = "<!doctype html><script>location.replace(\"./\(address)\")</script>"
             response = Self.respond(200, type: MimeType.forExtension("html"), data: Data(page.utf8))
         } else {
-            guard let data = archive.file(wanted) else { return Self.notFound }
+            guard let data = archive.file(wanted) else { return absent }
             response = Self.respond(200, type: MimeType.forExtension((wanted as NSString).pathExtension), data: data)
         }
         response.headers.merge(Self.displayHeaders) { $1 }
