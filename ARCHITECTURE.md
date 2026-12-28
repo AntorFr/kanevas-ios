@@ -26,7 +26,7 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
 - **AD-session-1 — Session expiry is simulated inside the app, Debug only.** A UI test cannot reach the app's `WKWebsiteDataStore`.
   The Debug configuration reads the launch argument `-KANEVAS_CLEAR_SESSION`; when present, before the first load, the app removes
   the cookie and website data of `WKWebsiteDataStore.default()` (`SessionReset`, in the app target, behind
-  `#if DEBUG`). Release has no such code path, and no UI to sign out (the app draws nothing around Kanevas, E-1). Rejected: a
+  `#if DEBUG`). Release has no such code path, and no UI to sign out (the app draws nothing of the kind around Kanevas, E-1). Rejected: a
   menu or button "sign out" (new visible function, outside the scoping).
 - **AD-session-2 — Persistence is the web view's, never rewritten.** B-3 holds if the Kanevas session cookie survives a kill of
   the process: the test terminates the app and launches it again against the same stub. The app does not copy, store or re-inject
@@ -88,9 +88,9 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   network. The table mode shows the pages of Kanevas embedded in the app; the site mode is unchanged and stays the only one a child
   meets. The two share no configuration: the local scheme and the bridge are given to the table's view only, because the site's view
   loads remote pages. `TableNavigation` is the table's delegate (`NavigationCoordinator` is not edited); it also brings the page back
-  when iPadOS ends its process, which would otherwise leave a blank view. The mode has no entry in the app yet; Debug opens it with
-  `-KANEVAS_TABLE`. Entering will be a native button, shown only when a game master's token is in the Keychain. Rejected: falling back
-  to the table when Kanevas is unreachable (E-2 must keep its meaning for the children).
+  when iPadOS ends its process, which would otherwise leave a blank view. The way in is a native button (AD-table-10); Debug opens the
+  mode directly with `-KANEVAS_TABLE`. Rejected: falling back to the table when Kanevas is unreachable (E-2 must keep its meaning for the
+  children).
 - **AD-table-2 — Embedded pages on `kanevas-local://localhost/`.** The built site uses addresses absolute from the root, ES modules,
   workers and Wasm: `file://` cannot serve it, a `WKURLSchemeHandler` can (proven by a simulator trial, 2026-12-27). `AppSchemeHandler` only carries
   bytes: disk reads off the main thread, by 256 KiB, every part delivered on the main thread after checking that WebKit has not
@@ -110,10 +110,11 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   `BridgeGate` refuses, before reading anything, a message that does not come from the main frame of `kanevas-local://localhost`: a
   handler is visible from every frame, an isolated display included. The envelope is generic (`BridgeMessage`, `JSONValue`): the app
   files and forwards, it holds **no game rule**; texts cross byte for byte. It acts on
-  `son` (AD-table-7), on the messages of the local base and on `etat` (AD-table-8), on `joueurs` (AD-table-9); the others answer `non_pris_en_charge`. The app speaks to the page through `window.__kanevas.recevoir(event)`
+  `son` (AD-table-7), on the messages of the local base and on `etat` (AD-table-8), on `joueurs` (AD-table-9) and on the
+  messages of the synchronisation (AD-table-10); the others answer `non_pris_en_charge`. The app speaks to the page through `window.__kanevas.recevoir(event)`
   (`PageEvents`); an event no page hears is lost, the page asks for the state when it opens.
 - **AD-table-6 — The table's page never speaks to a server.** A content rule list blocks http(s) and ws(s) in its view, and it is given no
-  token. Synchronising will be native code, with a token kept in the Keychain. If the rules cannot be installed the pages load
+  token. Synchronising is native code, with a token kept in the Keychain (AD-table-10). If the rules cannot be installed the pages load
   all the same: a game must not stop for a second line of defence. Links to the web open in the system browser; a new window is
   never opened, it would replace the game master's page.
 - **AD-table-7 — The table's sound is native, and only carries out orders.** The page's own audio is interrupted as soon as the app
@@ -136,8 +137,9 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   since. The app reads no entry: it checks the version, the pen and that ranks and numbers follow each other, because a gap could never
   be uploaded. Media are files beside the base, named by their SHA-256 print, taken in only if their bytes have that print; « present »
   means there and of the size the package says. A package is removed with the media no other package lists, the files before the
-  commit: cut between the two, it is still listed and can be removed again. **A package a party was created on is never removed**: there is
-  no message for it. A base that does not open is never replaced, and one written by a newer app is left alone. Rejected: one JSON file
+  commit: cut between the two, it is still listed and can be removed again. **A package something was played on is removed only once
+  its lease is over and the server has every entry**, with the parties played on it; a lease nothing was played under yet holds it too. Among
+  the copies of one session, the one whose lease holds is listed first: a session downloaded again never hides the game under way. A base that does not open is never replaced, and one written by a newer app is left alone. Rejected: one JSON file
   per session (a gesture must be all or nothing across the journal and the states); the state in the page's web storage (the
   system may empty it).
 - **AD-table-9 — The players' screen is a second scene, with a page of its own that is only handed views.** The screen plugged into the iPad
@@ -154,6 +156,30 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   as it was. `UIApplicationSupportsMultipleScenes` is true for that second scene (the simulator does without, Apple's text says that UIKit then
   never creates more than one), and the app delegate closes a second window on the iPad: two tables would write in one
   base. Rejected: the view of the game master mirrored (everything secret is on it); the players' view given the package (one mistake of a screen would show it).
+- **AD-table-10 — A session comes down and goes back by native code, with a token of the game master's.** `SyncClient` carries out
+  `seances_serveur`, `descendre`, `emporter` and `remonter` through the token door of Kanevas (`SiteDoor`, `/api/v1`), one gesture at a time, and
+  tells its steps by the event `progression`. It reads no game: packages, entries and states pass as the texts they are.
+  **Whatever stops a gesture, asking for it again goes on from there.** Down: the package first, then the media that are missing, each taken
+  in only with its print; one the server lost does not stop the others. The lease: the package it is asked on is noted in the base before
+  asking, so that a lease whose answer was lost is found again (`GET` of the session, under this device's name); a package that went stale
+  meanwhile is taken once more, then the refusal is said. A session already held here keeps its copy: `descendre` completes its media,
+  `emporter` answers its lease. Up: the entries the server has not acknowledged, by slices of 4 MiB of texts, again until it has them; it knows
+  the ones it holds. Giving back locks the party **before** the last slice leaves, and unlocks it only when the server certainly did not get it:
+  a doubt keeps it locked, or something could be played that no lease covers. **The token** (`TokenStore`) is in the Keychain, on this device only, one
+  per site; it leaves in one header, to the site it was given for, under `/api/v1/`, never through a redirection; no page sees it, and what prints a
+  `TableAccess` says there is one, not its value. It needs « Lecture + écriture », « Contenu » (the pictures and the sounds) and « Séance »;
+  the last two are checked before it is kept. A lease carries the device's name: every iPad is called « iPad », so four characters
+  drawn once follow it. **The way in** (`TableEntry`): « Table de jeu », at the bottom of the home of the site and of a universe, and over E-2, only
+  when a token is there; « Jeton de la table » on « Mes jetons d'API » and nowhere else. Known limits: an app deleted and installed again has
+  lost its lease and what was not sent back, and the game master breaks the lease on the site (the server does not say which package a lease is
+  on); a token without the right to write is found out at `emporter`. In the simulator the app is signed ad hoc, without which it has
+  no Keychain; a device build is unchanged (AD-7). Rejected: the page synchronising by itself (AD-2, AD-table-6); a session cookie
+  (it is the child's account on this iPad); a lease given back by hand (`DELETE`): the last slice does it.
+- **AD-table-11 — An animated display is read in its archive, in a frame that reaches nothing.** `/_app/artefacts/<name>/<path>` is one file of
+  the ZIP the package lists (`DisplayArchive`, nothing unpacked on the disk: a path leads nowhere); an address that ends at the display opens
+  the page of its manifest. The name is the archive's print for the game master, the key of the display for the players, who get only that of the last view.
+  It is served with the policy of the site, `sandbox` included, where the scheme stands for `'self'` (a frame without an origin has none): no
+  bridge (AD-table-5), no connection, no storage, not the page around. The archive has its print, so its control sums are not read again.
 - **AD-7 — Distribution.** Sideload, free Apple ID; no signing secret in the repository or the chain. The bench builds for the simulator only.
 - **AD-8 — Deployment.** None on the cluster: the app consumes deployed Kanevas. Nothing goes to `k8s-home-lab`.
 
@@ -162,4 +188,7 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
 Only the HTTPS base URL is loaded: App Transport Security stays at its default in the Release configuration. The Debug configuration, the one the test bench builds, adds `NSAllowsLocalNetworking` only, so the stub can be served over plain HTTP on localhost or a local address; no `NSAllowsArbitraryLoads` anywhere.
 
 No JavaScript bridge is exposed to the site's view, which loads remote pages. The table's view has one, reserved to the main frame of the embedded pages (AD-table-5), and no network (AD-table-6). The players' view has the
-embedded pages and the media of the last view, and nothing else (AD-table-9).
+embedded pages, the media and the animated displays of the last view, and nothing else (AD-table-9, AD-table-11).
+
+The game master's token is in the Keychain, this device only. It is in no log, no file, no page, no message of the bridge, and goes to no other address than
+its site's `/api/v1/` (AD-table-10). Whoever holds the unlocked iPad can open the table: the button asks for no code.

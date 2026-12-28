@@ -22,7 +22,7 @@ Kanevas page: the UI tests serve a pinned, prebuilt release of Kanevas (nothing 
 The bench needs `node` (>= 20), `curl`, `tar`, a SHA-256 tool and network (the first stub of a run also runs `npm ci --omit=dev` in the archive). Bench unreachable, or network/`node` missing: code 3 (not a red test); the harness then throws and the UI test fails (it is the bench, not the app, that is at fault).
 
 `TableShellTests` (UI, table mode) serves a page written by the test through the real web view (`-KANEVAS_TABLE`, `-KANEVAS_TABLE_SITE <folder>`,
-`-KANEVAS_TABLE_PATH <path>`, all Debug only): Wasm type, ranges, HEAD, refused writes, 404s, a server that answers but is never reached,
+`-KANEVAS_TABLE_PATH <path>`, `/table` by default, all Debug only): Wasm type, ranges, HEAD, refused writes, 404s, a server that answers but is never reached,
 80 loads cut while they flow, the bridge from the page and from a sandboxed frame. `testPinnedKanevasPageOpens` opens the home page of the
 pinned archive (same needs as the stub tests; no stub is started).
 
@@ -64,6 +64,25 @@ app, unplugged and plugged again, either page's process killed, another app open
 through five kills and three pluggings, never a white frame. The simulator mirrors no app, Apple's included: **only a real iPad** proves
 that the site mode is still mirrored, AirPlay, a real television, its sound, and anything before iPadOS 27.
 
+`TableEntryTests` (UI) puts a token in the real Keychain of the simulator, with a loopback server for the site: refused, without the tool, taken; the button
+that opens the table, on which pages, over E-2; the way back; the token removed. `TableDisplayTests` (UI) plays an animated display on both screens and has
+it try to get out of its frame.
+
+`SyncClientTests` (unit) plays the synchronisation against `FakeKanevas`, a double of the token door behind a `URLProtocol`: a download cut and resumed, a stale
+package, a refused lease, a lease or an upload whose answer was lost, an entry the server forgot, the token in nothing that prints or is filed.
+`TableSyncTests` (UI) does the evening against a **real Kanevas**: token, download, lease, site stopped, app killed, upload, session removed. It needs a Kanevas that has the
+table; **the pinned one has not, and the test is skipped** until `KANEVAS_WEB_VERSION` moves. Against a local build of the site, laid out as the archive is
+(`lancer-bouchon.mjs`, `VERSION`, `dist/`, `node_modules/`, links will do):
+
+```sh
+TEST_RUNNER_KANEVAS_TABLE_WEB=<folder> xcodebuild test … -only-testing:KanevasUITests/TableSyncTests
+```
+
+Done on 2026-12-28 (iPad Air 13, iOS 27.3 simulator, `AntorFr/kanevas` built around commit `731bc016`): five entries played, sent and folded by the server without a warning; the
+token found neither in the system's log of the app (`log show --debug`) nor in its files. By hand the same day, with the site's own list of the
+sessions (its commit `cee5000b`, `/table` added to its screens): taken away, ready to play, given back. **Only a real iPad** proves the Keychain of a sideloaded app, the network really cut (here
+the server stops), a synchronisation while the iPad is locked, and the time a real session takes.
+
 Unit tests of the table: `LocalRouterTests`, `ByteRangeTests`, `BridgeMessageTests`, `PackageManifestTests`, and `AppSchemeHandlerTests`, for
 which `App/Table/AppSchemeHandler.swift` is compiled into the unit bundle (no host app) and played against a double of `WKURLSchemeTask`.
 The bridge examples in `Tests/UnitTests/Fixtures/pont/` are a dated copy of the site's (see the README there): `BridgeMessageTests` decodes and
@@ -72,9 +91,9 @@ encodes back every one of them, `SoundBoardTests` answers those of `son` and `Ta
 
 ## Harness (`Tests/UITests/Harness/`)
 
-- `StatusServer` (`Harness/StatusServer.swift`): loopback server answering one status, changeable during the test. `RouteServer` is a private copy inside `UnreachableBoundariesTests.swift` that adds a status per path and closing a connection unanswered; extend `StatusServer` rather than copy it if a third test needs that.
+- `StatusServer` (`Harness/StatusServer.swift`): loopback server answering one status, changeable during the test, a text of its own at chosen addresses, and 401 to a wrong token. `RouteServer` is a private copy inside `UnreachableBoundariesTests.swift` that adds a status per path and closing a connection unanswered; extend `StatusServer` rather than copy it if a third test needs that.
 
-- `StubServer` starts and stops the stub at any moment of a test, also after the app has launched. Host `127.0.0.1`. `startStub()` picks a
+- `StubServer` starts and stops the stub at any moment of a test, also after the app has launched; `pause()` stops it and keeps its data. Host `127.0.0.1`. `startStub()` picks a
   free port per test (`StubServer.freePort()`); `KANEVAS_STUB_PORT` forces one (a bare `StubServer()` defaults to `3055`). A port
   already answering fails the start with a clear message, instead of testing a stub left by a cut run. The test process is a simulator process, so children are spawned with `posix_spawn` (`Process` does not exist on iOS).
 - Pinned archive: `Scripts/fetch-kanevas-web.sh [version]` reads `KANEVAS_WEB_VERSION`, downloads `kanevas-web-<version>.tar.gz` and its `.sha256` from the Release of that tag, checks the sum, unpacks it outside the repository into `${KANEVAS_WEB_CACHE:-$TMPDIR/kanevas-ios-web}/<version>` (reused without network once checked) and prints that folder. Exit 1: `checksum mismatch`, or `no archive for <version>` (Release or asset absent); exit 3: network, `node`, `curl`, `tar` or the cache. `KANEVAS_WEB_BASE_URL` overrides the download base for the script's own tests, `sh Tests/Scripts/fetch-kanevas-web-tests.sh` (no bench, no network, not part of the `xcodebuild` suite: run it by hand after touching the script). A UI test failing with `fetch-kanevas-web.sh failed (exit 3)` is the bench's fault (node or network), not a red test of the app. The harness (`KanevasWeb`) runs it once per run, repeats its failure verbatim, reads the archive's `VERSION`, requires it to equal the pin (without the leading `v`) and logs it at the head of the suite.

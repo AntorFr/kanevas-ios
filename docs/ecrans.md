@@ -5,9 +5,10 @@
 
 | Id | Screen | Who | What they do |
 |---|---|---|---|
-| E-1 | Kanevas web view (full screen) | child | everything: sign in (Authelia page), map, sheets. All content is Kanevas'; the app draws nothing around it. |
+| E-1 | Kanevas web view (full screen) | child | everything: sign in (Authelia page), map, sheets. All content is Kanevas'; the app draws nothing around it, but for the two buttons of the game master below. |
 | E-2 | Kanevas unreachable | child | reads "Kanevas is unreachable", taps **Retry** |
-| E-3 | Table mode (full screen) | game master | plays a session without a network, on the embedded pages of Kanevas. Not reachable from the app yet: Debug launch argument only. |
+| E-3 | Table mode (full screen) | game master | plays a session without a network, on the embedded pages of Kanevas. Entered from E-1 or E-2 by « Table de jeu ». |
+| E-5 | Token of the table (sheet over E-1) | game master | gives this iPad the token that brings a session down, or takes it away. |
 | E-4 | Players' screen (the screen plugged into the iPad, full screen) | the players, who only watch | see what the game master shows. Takes no touch. Only while E-3 is open. |
 
 | Actor | E-1 | E-2 |
@@ -23,20 +24,27 @@
   app imposes none.
 - **E-1, links**: a link to an allowed host (Kanevas, its Authelia) stays in the view, and `target=_blank` / `window.open`
   to an allowed host loads in the same view; any other host, and `mailto:`/`tel:`, opens in the system browser and the view stays on its page.
+- **E-1, the game master's buttons** (native, at the bottom, centred; AD-table-10): « Jeton de la table » (`tableToken`) on « Mes jetons d'API » only;
+  « Table de jeu » (`openTable`) once a token is kept, on the home of the site, on that of a universe, on a page that is not the site's (sign-in), and
+  over E-2: that is where a table without a network starts. On the other pages it would lie on their own buttons. Without a token, a child sees neither.
+- **E-5**: the token (never shown again), the universe (that of the last page read, by its key), « Enregistrer », which asks the site first
+  and says in words what is refused: the token, a missing right, a site out of reach. With a token: the universe it opens, and « Retirer le
+  jeton de cet iPad ».
 - **E-2**: one message, one **Retry** button, on the system background. No mockup: it is a plain native
   view with system components; the visual direction is Kanevas' own charter (the app adds no chrome, hence no
   separate charter or design-system component).
 
 - **E-1, other states**: empty, denied (Kanevas' own 4xx pages) and extreme content are rendered by Kanevas inside E-1; the app draws nothing for them, an HTTP 4xx is not a failure and never shows E-2.
 
-- **E-3**: the embedded page, below the status bar, on black; the app draws nothing around it. App built without the pages: one
+- **E-3**: the embedded page, below the status bar, on black. On the list of the sessions (`/table`) the app adds « Retour au site » (`leaveTable`), bottom left; nothing over a
+  session. The iPad does not go to sleep in this mode. App built without the pages: one
   message, « Cette version de l’app ne contient pas les pages de la table. » (`tableSiteMissing`). Page ended by iPadOS: loaded again
-  at the same address. A web link opens in the system browser. Today the embedded home page says that it cannot load its
-  universes: no session data reaches it yet.
+  at the same address. A web link opens in the system browser. The site must be a
+  version that has the page `/table`.
 - **E-4**: black while its page loads (under a second in the simulator), then the last view; before any view, the waiting picture of the
   site. Unplugged then plugged again, or page ended by iPadOS: the last view comes back by itself. Out of E-3 the plugged screen mirrors the iPad, as
   before. The iPad left for another app: iPadOS takes the screen away after a few seconds, and gives it back at the return.
-  Not there yet: an animated display is a black screen, because the app does not serve the files of its archive.
+  An animated display plays in its own frame (AD-table-11).
 
 ## E-2 detail (kanevas-ios-hors-reseau)
 

@@ -28,7 +28,7 @@ journey or screen here and nothing in the app supports it (AD-7).
 - **B-7** — The app is built and its tests played by the chain (banc Xcode), with screenshots as evidence.
 
 - **B-8** — The game master plays a session at the table without any network, on the same iPad, with Kanevas' own pages.
-  Under construction: today the embedded pages open, play sounds, file what is played and show the players their screen; no session comes down yet (AD-table-1 to 9). It belongs to the game master, not to the children.
+  The app does its part (AD-table-1 to 11); the pages come with the version of Kanevas it is built with. It belongs to the game master, not to the children.
 
 ## Journeys
 
@@ -39,6 +39,9 @@ journey or screen here and nothing in the app supports it (AD-7).
 - **P-3 — Session expired.** The app opens, Kanevas answers with sign-in → the child signs in again → default landing page (the universe list in the stub). B-4.
 - **P-4 — Kanevas unreachable (no network, or Kanevas down).** Launch or navigation fails, or Kanevas answers HTTP 5xx on the page → E-2 ("Kanevas is unreachable", Retry) → Retry reloads the last address; if it fails again, E-2 returns. Actor: the child; screen: E-2. B-6.
 - **P-5 — External link.** A child taps an external link in a sheet → the system browser opens. B-5.
+- **P-7 — A session at the table.** Once: the game master makes a token on « Mes jetons d'API » (« Lecture + écriture », « Contenu », « Séance ») and
+  gives it to the iPad (E-5). The day before: « Table de jeu » → the session is taken away (E-3). At the table: the app opens on E-2, « Table de jeu », the session plays,
+  the players watch E-4. Back home: the session is given back, then removed from the iPad. Actor: the game master. B-8.
 - **P-6 — Chain build and test.** The chain builds the app and plays unit and UI tests on the bench against Kanevas in
   stub mode; the run attaches one screenshot per journey P-1 to P-5 (E-1, E-2). Actor: the chain; no screen of its own. B-7. (So far: the account choice page, P-1 to P-3 (`SessionTests`), P-4 (E-2) and P-5 (`LinksTests`).)
 
