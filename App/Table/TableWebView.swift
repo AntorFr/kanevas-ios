@@ -4,17 +4,21 @@ import KanevasCore
 
 /// The table mode (AD-table-1): the embedded pages of Kanevas, full screen, served without a network.
 struct TableView: View {
-    /// What takes the messages neither the base nor the sound do.
+    /// What takes the messages the table mode does not.
     var onMessage: BridgeGate.Receiver = BridgeGate.takesNothing
     @StateObject private var mode = TableMode()
 
     var body: some View {
         if let site = EmbeddedSite.folder() {
             TableWebView(site: site, startPath: TableLaunch.startPath, media: mode.base.medium,
-                         onMessage: mode.sound.receiver(orElse: mode.base.receiver(orElse: onMessage)),
+                         onMessage: mode.receiver(orElse: onMessage),
                          events: mode.sound.events, onPageBack: mode.sayResumed)
                 .ignoresSafeArea()
                 .background(Color.black.ignoresSafeArea())
+                .background(ExternalScreenRequest())
+                #if DEBUG
+                .overlay(alignment: .topTrailing) { if FakeScreenButton.requested { FakeScreenButton() } }
+                #endif
         } else {
             Text("Cette version de l’app ne contient pas les pages de la table.")
                 .multilineTextAlignment(.center)
@@ -182,9 +186,13 @@ final class BridgeGate: NSObject, WKScriptMessageHandlerWithReply {
 final class PageEvents {
     weak var view: WKWebView?
 
-    /// Main thread only. The event is an argument, never pasted into a script.
+    /// Main thread only. The event is an argument, never pasted into a script; as a text with its keys sorted, because a
+    /// dictionary would give a page that lists them another order at each event.
     func send(_ event: BridgeMessage) {
-        view?.callAsyncJavaScript("window.__kanevas?.recevoir(event)", arguments: ["event": event.envelope.foundation],
+        guard let text = (try? event.json()).map({ String(decoding: $0, as: UTF8.self) }) else {
+            return NSLog("Kanevas table: event %@ cannot be written", event.type)
+        }
+        view?.callAsyncJavaScript("window.__kanevas?.recevoir(JSON.parse(event))", arguments: ["event": text],
                                   in: nil, in: .page) { result in
             if case .failure(let error) = result { NSLog("Kanevas table: event %@ not taken: %@", event.type, "\(error)") }
         }

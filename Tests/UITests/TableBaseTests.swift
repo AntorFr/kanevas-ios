@@ -9,18 +9,10 @@ final class TableBaseTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("partie-\(UUID().uuidString)")
-        for name in ["site/assets", "base/medias"] {
-            try FileManager.default.createDirectory(at: folder.appendingPathComponent(name), withIntermediateDirectories: true)
-        }
-        // The session of the examples, as a download leaves it, with one of its media.
-        let package = try example("reponses/lire-paquet"), sessions = try example("reponses/seances")
-        let line = try XCTUnwrap((sessions["seances"] as? [[String: Any]])?.first)
-        let seed: [String: Any] = ["univers": try XCTUnwrap(line["univers"]), "paquet": try XCTUnwrap(package["paquet"]),
-                                   "bail": try XCTUnwrap(line["bail"])]
-        try JSONSerialization.data(withJSONObject: seed).write(to: folder.appendingPathComponent("depart.json"))
-        try Data(repeating: 7, count: 184_320).write(to: folder.appendingPathComponent("base/medias/" + medium))
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("site/assets"), withIntermediateDirectories: true)
+        try fileSession(in: folder, media: [medium: 184_320])
         for name in ["creer-partie", "lire-partie", "lire-paquet", "supprimer-paquet"] {
-            try JSONSerialization.data(withJSONObject: example(name))
+            try JSONSerialization.data(withJSONObject: bridgeExample(name))
                 .write(to: folder.appendingPathComponent("site/assets/\(name).json"))
         }
     }
@@ -97,13 +89,6 @@ final class TableBaseTests: XCTestCase {
         app.activate()
         let told = app.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS '\"reprise\"'")).firstMatch
         XCTAssertTrue(told.waitForExistence(timeout: 20), app.debugDescription)
-    }
-
-    /// The copy of the site's examples of this repository (`Tests/UnitTests/Fixtures/README.md`).
-    private func example(_ name: String) throws -> [String: Any] {
-        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("UnitTests/Fixtures/pont/\(name).json")
-        return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
     }
 
     private func launchTable(seeded: Bool, _ script: String) throws -> XCUIApplication {

@@ -34,6 +34,10 @@ targets:
         UILaunchScreen: {}
         # The table's sound goes on when the iPad is locked (AD-table-7).
         UIBackgroundModes: [audio]
+        # The players' screen is a second scene (AD-table-9). The app delegate keeps the app to one window on the iPad.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations: {}
         UISupportedInterfaceOrientations~ipad:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown

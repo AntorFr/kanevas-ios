@@ -213,6 +213,22 @@ public struct BridgeFields {
         }
     }
 
+    /// An object the app hands on without reading it.
+    public mutating func object(_ name: String) throws -> JSONValue {
+        guard case .object(let fields)? = left.removeValue(forKey: name) else { throw BridgeRefusal.malformed }
+        return .object(fields)
+    }
+
+    /// The SHA-256 print of a file for each name.
+    public mutating func prints(_ name: String, namedBy pattern: BridgePattern) throws -> [String: String] {
+        guard case .object(let fields) = try object(name) else { throw BridgeRefusal.malformed }
+        var inside = try BridgeFields(.object(fields))
+        return try fields.keys.reduce(into: [:]) { prints, key in
+            guard pattern.matches(key) else { throw BridgeRefusal.malformed }
+            prints[key] = try inside.print(key)
+        }
+    }
+
     /// One object, read to its end by `read`, or nil when the field is absent.
     public mutating func objectIfPresent<Item>(_ name: String, _ read: (inout BridgeFields) throws -> Item) throws -> Item? {
         try left.removeValue(forKey: name).map { try Self.whole($0, read) }
@@ -284,6 +300,10 @@ public struct BridgePattern {
     public static let entry = BridgePattern("[a-z][a-z0-9]{1,11}\\.[1-9][0-9]{0,8}")
     /// The print of a package.
     public static let fingerprint = BridgePattern("[0-9a-f]{32}")
+    /// What a view of the players names a medium by.
+    public static let token = BridgePattern("[A-Za-z0-9_-]{1,64}")
+    /// The key of an animated display.
+    public static let displayName = BridgePattern("(?s).+", atMost: 64)
 
     private let expression: NSRegularExpression?
     private let limit: Int

@@ -38,6 +38,26 @@ extension XCTestCase {
         return stub
     }
 
+    /// An example of the bridge, from the copy of this repository (`Tests/UnitTests/Fixtures/README.md`).
+    func bridgeExample(_ name: String) throws -> [String: Any] {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("UnitTests/Fixtures/pont/\(name).json")
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+    }
+
+    /// The session of the examples as a download leaves it: `depart.json` for `-KANEVAS_TABLE_SEED`, and those of its media,
+    /// of the size the package says, under `base/` for `-KANEVAS_TABLE_BASE`.
+    func fileSession(in folder: URL, media: [String: Int]) throws {
+        let package = try bridgeExample("reponses/lire-paquet"), sessions = try bridgeExample("reponses/seances")
+        let line = try XCTUnwrap((sessions["seances"] as? [[String: Any]])?.first)
+        let seed: [String: Any] = ["univers": try XCTUnwrap(line["univers"]), "paquet": try XCTUnwrap(package["paquet"]),
+                                   "bail": try XCTUnwrap(line["bail"])]
+        try JSONSerialization.data(withJSONObject: seed).write(to: folder.appendingPathComponent("depart.json"))
+        let place = folder.appendingPathComponent("base/medias")
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        for (print, size) in media { try Data(repeating: 7, count: size).write(to: place.appendingPathComponent(print)) }
+    }
+
     /// One short entry per request of the stub log (pino JSON lines): "req-1 GET / 302".
     private func requestSummary(_ log: String) -> String {
         var urls: [String: String] = [:], order: [String] = []

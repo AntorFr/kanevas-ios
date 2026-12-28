@@ -1,14 +1,23 @@
 import UIKit
 import KanevasCore
 
-/// What outlives the table's page: its base, its sound, and the way to speak to it. The page's process may end at any time.
+/// What outlives the table's page: its base, its sound, the players' screen, and the way to speak to it. The page's process
+/// may end at any time.
 final class TableMode: ObservableObject {
-    let base = TableBridge(folder: TableLaunch.baseFolder)
+    let base: TableBridge
     let sound: TableSound
+    let players: PlayerScreen
+    private var hasPlayers = false
     private var observers: [NSObjectProtocol] = []
 
-    init() {
-        sound = TableSound(media: { [base] in TableLaunch.media($0) ?? base.medium($0)?.url })
+    init(players: PlayerScreen = .shared) {
+        let base = TableBridge(folder: TableLaunch.baseFolder, screen: { .object(players.state) })
+        self.base = base
+        self.players = players
+        sound = TableSound(media: { TableLaunch.media($0) ?? base.medium($0)?.url })
+        if let site = EmbeddedSite.folder() {
+            hasPlayers = players.open(site: site, media: base.medium) { [events = sound.events] in events.send($0) }
+        }
         var wasAway = false
         observe(UIApplication.didEnterBackgroundNotification) { _ in wasAway = true }
         // Not at every return to active: the control centre pulled over the page loses it nothing.
@@ -18,7 +27,15 @@ final class TableMode: ObservableObject {
         }
     }
 
-    deinit { observers.forEach(NotificationCenter.default.removeObserver) }
+    deinit {
+        observers.forEach(NotificationCenter.default.removeObserver)
+        if hasPlayers { players.close() }
+    }
+
+    /// Takes the messages of the table, and leaves the others to `next`.
+    func receiver(orElse next: @escaping BridgeGate.Receiver) -> BridgeGate.Receiver {
+        sound.receiver(orElse: players.receiver(orElse: base.receiver(orElse: next)))
+    }
 
     /// Events may have been lost: the page asks again for what it shows.
     func sayResumed() { sound.events.send(BridgeMessage(type: "reprise")) }
@@ -34,16 +51,21 @@ final class TableMode: ObservableObject {
 /// main thread: a gesture is on the disk when its answer leaves.
 final class TableBridge {
     private let folder: URL
+    private let screen: () -> JSONValue
     private let queue = DispatchQueue(label: "kanevas.table.base", qos: .userInitiated)
     /// Opened at the first use, on `queue` only.
     private var store: TableStore?
 
-    init(folder: URL) { self.folder = folder }
+    /// - Parameter screen: what `etat` says of the second screen; called on the main thread.
+    init(folder: URL, screen: @escaping () -> JSONValue) {
+        self.folder = folder
+        self.screen = screen
+    }
 
     /// Takes the messages of the base and `etat`, and leaves the others to `next`.
     func receiver(orElse next: @escaping BridgeGate.Receiver) -> BridgeGate.Receiver {
         { [self] message, reply in
-            if message.type == "etat" { return reply(message.fields.isEmpty ? .success(Self.appState) : .failure(.malformed)) }
+            if message.type == "etat" { return reply(message.fields.isEmpty ? .success(self.appState) : .failure(.malformed)) }
             guard TableOrder.messageTypes.contains(message.type) else { return next(message, reply) }
             queue.async {
                 let result = self.answer(message)
@@ -77,11 +99,11 @@ final class TableBridge {
         return opened
     }
 
-    /// What the page asks when it opens. No second screen, no token and no server yet: each comes with the slice that brings it.
-    private static var appState: JSONValue {
+    /// What the page asks when it opens. No token and no server yet: they come with the slice that brings them.
+    private var appState: JSONValue {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         return .object(["app": .string(String(version.prefix(32))), "appareil": .string(String(UIDevice.current.name.prefix(60))),
-                        "ecran": .object(["branche": .bool(false), "largeur": .null, "hauteur": .null]),
+                        "ecran": screen(),
                         "reseau": .bool(false), "jeton": .bool(false), "univers": .null])
     }
 }
