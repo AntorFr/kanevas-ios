@@ -3,7 +3,7 @@
 The app owns **no business data** in site mode: universes, sheets and permissions live in Kanevas.
 
 The table mode (AD-table-1) is meant to hold a session taken away to be played offline: package, media, journal, and the game master's
-token in the Keychain. **None of it is stored yet**: the mode only serves the embedded pages.
+token in the Keychain. **None of it is stored yet**: the mode serves the embedded pages and plays the sounds it finds.
 
 | Item | Where | Notes |
 |---|---|---|
@@ -12,6 +12,7 @@ token in the Keychain. **None of it is stored yet**: the mode only serves the em
 | Base URL | `KanevasBaseURL` in Info.plist (`project.yml`), `https://` + `KANEVAS_HOST` of `Config/Local.xcconfig` (ignored by git; without it the example `kanevas.example.org`); the launch argument `-KANEVAS_URL <url>` wins (tests, AD-5) | not a secret, but kept out of the public repository |
 | Embedded site | `Web/` in the app bundle, from `App/Web/` (ignored by git), with its `VERSION` | the public build of Kanevas, no data; absent unless `Scripts/embed-web.sh` was run |
 | Web storage of the table's page | same store, origin `kanevas-local://localhost` | display preferences at most; may be emptied by the system, never the record of a game |
+| Volumes of the table's sound | `UserDefaults`, `table.son.volume.<general, fond, musique, bruitage>`, 0 to 1, default 1 | settings of the device, never part of a session |
 | Allowed hosts | Info.plist `KanevasAllowedHosts`, `KANEVAS_HOST` and `KANEVAS_AUTH_HOST` of the same file (Kanevas and its Authelia issuer); overridden by launch argument `-KANEVAS_ALLOWED_HOSTS` in tests | not a secret; the base URL host is always allowed |
 
 No credential is stored by the app code (no Keychain, no password). Rights: those of the signed-in Kanevas account.

@@ -109,11 +109,24 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
 - **AD-table-5 — One bridge, one gate.** `webkit.messageHandlers.kanevas` takes `{ "v": 1, "type": "…", … }` and answers a promise.
   `BridgeGate` refuses, before reading anything, a message that does not come from the main frame of `kanevas-local://localhost`: a
   handler is visible from every frame, an isolated display included. The envelope is generic (`BridgeMessage`, `JSONValue`): the app
-  files and forwards, it holds **no game rule**; texts cross byte for byte. No type is acted on yet (`non_pris_en_charge`).
+  files and forwards, it holds **no game rule**; texts cross byte for byte. Only `son` is acted on yet
+  (AD-table-7), the other types answer `non_pris_en_charge`. The app speaks to the page through `window.__kanevas.recevoir(event)`
+  (`PageEvents`); an event no page hears is lost, the page asks for the state when it opens.
 - **AD-table-6 — The table's page never speaks to a server.** A content rule list blocks http(s) and ws(s) in its view, and it is given no
   token. Synchronising will be native code, with a token kept in the Keychain. If the rules cannot be installed the pages load
   all the same: a game must not stop for a second line of defence. Links to the web open in the system browser; a new window is
   never opened, it would replace the game master's page.
+- **AD-table-7 — The table's sound is native, and only carries out orders.** The page's own audio is interrupted as soon as the app
+  leaves the screen (simulator trial, 2026-12-27); an `AVAudioEngine` under the `audio` background mode is meant to go on, iPad
+  locked, and outlives the page's process. The page decides what plays, what replaces what and at which level; `SoundOrder` reads its
+  orders strictly, `SoundBoard` (`KanevasCore`, no audio in it) keeps what plays and its linear fades, `AudioEngine` makes the sound,
+  read from the disk as it plays. Three things to know: (1) the volume of a node stops at 1 while the contract goes to +24 dB, so
+  what is above goes through an equaliser's gain, and one channel is raised by √2, which a mixer takes off; (2) a call, a new output (the second
+  screen) or a restart of the system's audio service all get one answer: a new engine, each sound taken up where it was, the page
+  told by `son_etat` when there was a silence; an interruption that is never said to end is ended by the next return to
+  the app or the next start; (3) iOS 17 and later may pause what plays when an output goes away: refused, unplugging the television must not
+  stop the music. After five seconds of silence the engine and the audio session are given back. Rejected: audio in the page (above); deciding
+  in the app that one music replaces another (a rule, the page's).
 - **AD-7 — Distribution.** Sideload, free Apple ID; no signing secret in the repository or the chain. The bench builds for the simulator only.
 - **AD-8 — Deployment.** None on the cluster: the app consumes deployed Kanevas. Nothing goes to `k8s-home-lab`.
 

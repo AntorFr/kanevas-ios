@@ -26,9 +26,20 @@ The bench needs `node` (>= 20), `curl`, `tar`, a SHA-256 tool and network (the f
 80 loads cut while they flow, the bridge from the page and from a sandboxed frame. `testPinnedKanevasPageOpens` opens the home page of the
 pinned archive (same needs as the stub tests; no stub is started).
 
+`TableSoundTests` (UI, table mode) plays sounds made by the test through the real bridge and the simulator's audio (`-KANEVAS_TABLE_MEDIA
+<folder>`, Debug only: each file named by its SHA-256 print, no extension), 60 dB under full scale. A simulator does not suspend the app: these
+tests pass without `UIBackgroundModes`. **Only a real iPad** proves the sound with the iPad locked, a call, the television plugged and
+unplugged, AirPlay, and what the ear hears.
+
+Unit tests of the sound: `SoundBoardTests` plays the contract's messages one by one on a simulated engine and clock; `AudioEngineTests` plays the
+real `AVAudioEngine` rendering into memory and measures the samples (decibels, fades, loop joins, volumes, resuming after an interruption). Checked by
+hand there on 2026-12-28 (iOS 27.3 simulator), with files made by ffmpeg, extension or not: MP3 (constant and variable rate, with and
+without a Xing header) and Ogg **Opus** play; the one Ogg **Vorbis** tried (ffmpeg's own encoder) is refused with `son_illisible`.
+
 Unit tests of the table: `LocalRouterTests`, `ByteRangeTests`, `BridgeMessageTests`, `PackageManifestTests`, and `AppSchemeHandlerTests`, for
 which `App/Table/AppSchemeHandler.swift` is compiled into the unit bundle (no host app) and played against a double of `WKURLSchemeTask`.
-The bridge examples are in `Tests/UnitTests/Fixtures/pont/`; the present two are provisional (see the README there).
+The bridge examples in `Tests/UnitTests/Fixtures/pont/` are a dated copy of the site's (see the README there): `BridgeMessageTests` decodes and
+encodes back every one of them, and `SoundBoardTests` answers those of `son` as the contract says.
 `sh Tests/Scripts/embed-web-tests.sh` tests `Scripts/embed-web.sh` (by hand, no network, not part of the `xcodebuild` suite).
 
 ## Harness (`Tests/UITests/Harness/`)

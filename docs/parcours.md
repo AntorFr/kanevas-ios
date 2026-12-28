@@ -28,7 +28,7 @@ journey or screen here and nothing in the app supports it (AD-7).
 - **B-7** — The app is built and its tests played by the chain (banc Xcode), with screenshots as evidence.
 
 - **B-8** — The game master plays a session at the table without any network, on the same iPad, with Kanevas' own pages.
-  Under construction: today the embedded pages open, nothing more (AD-table-1 to 6). It belongs to the game master, not to the children.
+  Under construction: today the embedded pages open and can play sounds, nothing more (AD-table-1 to 7). It belongs to the game master, not to the children.
 
 ## Journeys
 

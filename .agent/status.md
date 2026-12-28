@@ -28,15 +28,23 @@ Coquille du mode table (branche `table/I1`, en local) : pages construites de Kan
 et servies par `kanevas-local://localhost/` (`LocalRouter` pur, `AppSchemeHandler`), porte du pont (`BridgeGate`, enveloppe générique `BridgeMessage`),
 lecture de l'en-tête d'un paquet (`PackageManifest`, pas encore branchée). Entrée Debug seulement (`-KANEVAS_TABLE`). AD-table-1 à 6.
 
+Son natif du mode table (branche `table/I2`, en local) : les messages `son` du pont joués hors de la vue web (`SoundOrder` et `SoundBoard` purs,
+`AudioEngine`, `TableSound` qui les relie à la page), évènements `son_fini` et `son_etat`, mode d'arrière-plan `audio`. AD-table-7. Les médias n'ont
+pas encore de magasin : `-KANEVAS_TABLE_MEDIA <dossier>` (Debug) en tient lieu. Exemples du pont : copie datée des 53 fichiers du site.
+**À l'oreille, sur l'iPad : pas fait** (verrouillage, appel, télé branchée et débranchée, AirPlay).
+
 ## Reste
 
-- Mode table : son natif, base locale et effet des messages du pont, second écran, descente, remontée, jeton, bouton d'entrée.
-- `Tests/UnitTests/Fixtures/pont/` : remplacer les deux exemples provisoires par la copie datée de ceux du site.
+- Mode table : écoute du son sur l’iPad ; magasin des médias (à donner à `TableSound`), évènement `reprise`, base locale et effet des autres messages du pont, second écran, descente, remontée, jeton, bouton d'entrée.
 
 - Preuve de la suite entière : jouée par `attester` avant la recette ; `testAppShowsAccountChoicePage` (StubSignInPageUITests) rejoué 3 fois de suite, vert, sur le banc (feature `rouge-kanevas-ios-1`).
 
 ## Pièges
 
+- `AVAudioPlayerNode.volume` s'arrête à 1 : un gain positif passe par l'égaliseur. Un son à un canal perd 3 dB dans un mélangeur : `Voice.applyLevel` les rend.
+- Le simulateur ne suspend pas une app en arrière-plan : il ne prouve pas `UIBackgroundModes` (essayé sans : le son continue pareil).
+- Rendu hors ligne d'`AVAudioEngine` plus rapide que la lecture du disque : silences dans la mesure ; les tests rendent moins vite.
+- Un `AVAudioEngine` ne se détruit pas dans sa propre notification (interblocage) : un tour de file principale plus tard.
 - XcodeGen `optional: true` sur un dossier absent génère quand même la référence, et Xcode refuse alors de construire : `App/Web` est copié par une étape de construction.
 - Une tâche `WKURLSchemeTask` arrêtée ne doit plus rien recevoir (l'app se ferme) ; son identifiant d'objet peut resservir à la suivante.
 - `-KANEVAS_CLEAR_SESSION` n'existe qu'en Debug ; le premier lancement d'un test le passe, les cookies du simulateur survivant d'un test à l'autre.

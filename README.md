@@ -6,9 +6,9 @@ The children's iPad app for Kanevas: a SwiftUI shell around one full-screen `WKW
 ## Layout
 
 - `project.yml`: XcodeGen definition (the `.xcodeproj` is generated, never committed).
-- `Sources/KanevasCore`, `Package.swift`: pure logic (base URL resolution, navigation policy, failure mapping to the unreachable state; for the table: local routing, byte ranges, bridge messages, package header).
+- `Sources/KanevasCore`, `Package.swift`: pure logic (base URL resolution, navigation policy, failure mapping to the unreachable state; for the table: local routing, byte ranges, bridge messages, sound orders and what plays, package header).
 - `Config/`: the server address (`Kanevas.xcconfig`, example values; `Local.xcconfig`, yours, ignored by git).
-- `App/Table/`: the table mode (AD-table-1 to 6): the embedded pages, their local scheme, the gate of the bridge.
+- `App/Table/`: the table mode (AD-table-1 to 7): the embedded pages, their local scheme, the gate of the bridge, the native sound.
 - `App/`: the shell (`Views/`, `Navigation/`, `Support/` for the system URL opening, `SessionReset.swift` for the Debug-only session clearing).
 - `Tests/UnitTests`, `Tests/UITests` (with the Kanevas stub harness).
 
