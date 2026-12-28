@@ -1,0 +1,7 @@
+// Address of the Kanevas server the app opens (README.md, Base URL). Host names only: in an xcconfig, `//` starts a comment.
+// The values here are examples. The real ones go in Local.xcconfig, ignored by git: copy Local.xcconfig.example.
+KANEVAS_HOST = kanevas.example.org
+KANEVAS_AUTH_HOST = auth.example.org
+
+// Last, so that it wins; `?`: the file may be absent (the bench builds without it).
+#include? "Local.xcconfig"

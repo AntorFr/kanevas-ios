@@ -1,0 +1,13 @@
+*.xcodeproj
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+.banc/
+*.xcresult
+.DS_Store
+App/Info.plist
+# The real server address, local to each machine (Config/Local.xcconfig.example).
+Config/Local.xcconfig
+# Copie du dernier rapport d’attester, écrite à la racine par la chaîne : jamais versionnée.
+rapport-tests.json

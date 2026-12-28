@@ -1,0 +1,4 @@
+// Copy to Config/Local.xcconfig (ignored by git, never committed) and put your own hosts, without `https://`.
+// KANEVAS_HOST: your Kanevas. KANEVAS_AUTH_HOST: the Authelia it signs in with.
+KANEVAS_HOST = kanevas.example.org
+KANEVAS_AUTH_HOST = auth.example.org
