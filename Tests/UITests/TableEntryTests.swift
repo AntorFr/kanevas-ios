@@ -35,6 +35,7 @@ final class TableEntryTests: XCTestCase {
         var app = launch()
         let open = app.buttons["openTable"], tokens = app.buttons["tableToken"]
         XCTAssertTrue(app.webViews.staticTexts["accueil"].waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["may sleep"].exists, app.debugDescription)
         // A test cut before its end left its token: another port is another site, so it does not show here.
         XCTAssertFalse(open.exists)
         XCTAssertFalse(tokens.exists)
@@ -73,6 +74,12 @@ final class TableEntryTests: XCTestCase {
         attachScreenshot("table-home", of: app)
         app.webViews.buttons["jouer"].tap()
         XCTAssertTrue(leave.waitForNonExistence(timeout: 10))
+        // As long as the table is open the iPad does not go to sleep, back from another app too.
+        XCTAssertTrue(app.staticTexts["stays awake"].waitForExistence(timeout: 5), app.debugDescription)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        XCTAssertTrue(app.staticTexts["stays awake"].waitForExistence(timeout: 10), app.debugDescription)
         app.terminate()
 
         // The site out of reach: the way in stays, over « Kanevas is unreachable ».
@@ -88,6 +95,7 @@ final class TableEntryTests: XCTestCase {
         try server.start(status: 404, body: "rien ici", port: port)
         app.buttons["leaveTable"].tap()
         XCTAssertTrue(app.webViews.links["univers"].waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["may sleep"].waitForExistence(timeout: 5), "the site keeps the iPad awake")
         app.webViews.links["univers"].tap()
         app.webViews.links["jetons"].tap()
         XCTAssertTrue(app.buttons["tableToken"].waitForExistence(timeout: 10))
@@ -103,7 +111,8 @@ final class TableEntryTests: XCTestCase {
 
     private func launch(port: Int? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-KANEVAS_TABLE_SITE", folder.path, "-KANEVAS_TABLE_BASE", folder.appendingPathComponent("base").path]
+        app.launchArguments += ["-KANEVAS_TABLE_SITE", folder.path, "-KANEVAS_TABLE_BASE", folder.appendingPathComponent("base").path,
+                                "-KANEVAS_SHOW_SLEEP"]
         app.launch(pointingAt: URL(string: "http://127.0.0.1:\(port ?? server.port)/")!)
         return app
     }

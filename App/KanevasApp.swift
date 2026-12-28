@@ -6,11 +6,16 @@ struct KanevasApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if TableLaunch.requested {
-                TableView()
-            } else {
-                RootView()
+            Group {
+                if TableLaunch.requested {
+                    TableView()
+                } else {
+                    RootView()
+                }
             }
+            #if DEBUG
+            .overlay(alignment: .topLeading) { if SleepProbe.requested { SleepProbe() } }
+            #endif
         }
     }
 }
@@ -32,3 +37,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         return UISceneConfiguration(name: nil, sessionRole: session.role)
     }
 }
+
+#if DEBUG
+/// `-KANEVAS_SHOW_SLEEP`: says whether the iPad may go to sleep by itself, which a UI test cannot ask. Absent from Release.
+private struct SleepProbe: View {
+    static let requested = ProcessInfo.processInfo.arguments.contains("-KANEVAS_SHOW_SLEEP")
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            Text(UIApplication.shared.isIdleTimerDisabled ? "stays awake" : "may sleep").font(.caption2)
+        }
+        .allowsHitTesting(false)
+    }
+}
+#endif
