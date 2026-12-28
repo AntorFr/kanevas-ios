@@ -21,6 +21,16 @@ One UI class alone: add `-only-testing:KanevasUITests/<Class>` (e.g. `Unreachabl
 Kanevas page: the UI tests serve a pinned, prebuilt release of Kanevas (nothing of it is built here). The pin is the one line of `KANEVAS_WEB_VERSION` at the repository root (a Release tag of `AntorFr/kanevas` that carries `kanevas-web-<version>.tar.gz`, e.g. `v0.50.0`); changing that line, and nothing else, changes the page the tests run against. The suite the chain plays is `xcodebuild test -scheme Kanevas -destination 'platform=iOS Simulator,name=iPad'`; the report lands in `.banc/rapport-tests/junit.xml`.
 The bench needs `node` (>= 20), `curl`, `tar`, a SHA-256 tool and network (the first stub of a run also runs `npm ci --omit=dev` in the archive). Bench unreachable, or network/`node` missing: code 3 (not a red test); the harness then throws and the UI test fails (it is the bench, not the app, that is at fault).
 
+`TableShellTests` (UI, table mode) serves a page written by the test through the real web view (`-KANEVAS_TABLE`, `-KANEVAS_TABLE_SITE <folder>`,
+`-KANEVAS_TABLE_PATH <path>`, all Debug only): Wasm type, ranges, HEAD, refused writes, 404s, a server that answers but is never reached,
+80 loads cut while they flow, the bridge from the page and from a sandboxed frame. `testPinnedKanevasPageOpens` opens the home page of the
+pinned archive (same needs as the stub tests; no stub is started).
+
+Unit tests of the table: `LocalRouterTests`, `ByteRangeTests`, `BridgeMessageTests`, `PackageManifestTests`, and `AppSchemeHandlerTests`, for
+which `App/Table/AppSchemeHandler.swift` is compiled into the unit bundle (no host app) and played against a double of `WKURLSchemeTask`.
+The bridge examples are in `Tests/UnitTests/Fixtures/pont/`; the present two are provisional (see the README there).
+`sh Tests/Scripts/embed-web-tests.sh` tests `Scripts/embed-web.sh` (by hand, no network, not part of the `xcodebuild` suite).
+
 ## Harness (`Tests/UITests/Harness/`)
 
 - `StatusServer` (`Harness/StatusServer.swift`): loopback server answering one status, changeable during the test. `RouteServer` is a private copy inside `UnreachableBoundariesTests.swift` that adds a status per path and closing a connection unanswered; extend `StatusServer` rather than copy it if a third test needs that.

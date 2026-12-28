@@ -7,6 +7,7 @@
 |---|---|---|---|
 | E-1 | Kanevas web view (full screen) | child | everything: sign in (Authelia page), map, sheets. All content is Kanevas'; the app draws nothing around it. |
 | E-2 | Kanevas unreachable | child | reads "Kanevas is unreachable", taps **Retry** |
+| E-3 | Table mode (full screen) | game master | plays a session without a network, on the embedded pages of Kanevas. Not reachable from the app yet: Debug launch argument only. |
 
 | Actor | E-1 | E-2 |
 |---|---|---|
@@ -26,6 +27,11 @@
   separate charter or design-system component).
 
 - **E-1, other states**: empty, denied (Kanevas' own 4xx pages) and extreme content are rendered by Kanevas inside E-1; the app draws nothing for them, an HTTP 4xx is not a failure and never shows E-2.
+
+- **E-3**: the embedded page, below the status bar, on black; the app draws nothing around it. App built without the pages: one
+  message, « Cette version de l’app ne contient pas les pages de la table. » (`tableSiteMissing`). Page ended by iPadOS: loaded again
+  at the same address. A web link opens in the system browser. Today the embedded home page says that it cannot load its
+  universes: no session data reaches it yet.
 
 ## E-2 detail (kanevas-ios-hors-reseau)
 

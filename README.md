@@ -6,8 +6,9 @@ The children's iPad app for Kanevas: a SwiftUI shell around one full-screen `WKW
 ## Layout
 
 - `project.yml`: XcodeGen definition (the `.xcodeproj` is generated, never committed).
-- `Sources/KanevasCore`, `Package.swift`: pure logic (base URL resolution, navigation policy, failure mapping to the unreachable state).
+- `Sources/KanevasCore`, `Package.swift`: pure logic (base URL resolution, navigation policy, failure mapping to the unreachable state; for the table: local routing, byte ranges, bridge messages, package header).
 - `Config/`: the server address (`Kanevas.xcconfig`, example values; `Local.xcconfig`, yours, ignored by git).
+- `App/Table/`: the table mode (AD-table-1 to 6): the embedded pages, their local scheme, the gate of the bridge.
 - `App/`: the shell (`Views/`, `Navigation/`, `Support/` for the system URL opening, `SessionReset.swift` for the Debug-only session clearing).
 - `Tests/UnitTests`, `Tests/UITests` (with the Kanevas stub harness).
 
@@ -29,6 +30,12 @@ Without that file the app builds for the simulator with the example address `htt
 Links to hosts other than Kanevas and its Authelia open in the system browser, never in the app. Allowed hosts: Info.plist (generated from `project.yml`)
 `KanevasAllowedHosts` (`KANEVAS_HOST` and `KANEVAS_AUTH_HOST`, see Base URL; the base URL host is always allowed); the launch argument
 `-KANEVAS_ALLOWED_HOSTS a,b` overrides it. See `ARCHITECTURE.md` (AD-liens-1 to 4).
+
+## Table mode
+
+The game master's mode, under construction: Kanevas' own pages, embedded in the app and served without a network. `sh Scripts/embed-web.sh`
+copies the pages of the pinned release into `App/Web/` (ignored by git), `sh Scripts/embed-web.sh <dist/public>` those of a local build;
+the next build puts them in the app. Open it in Debug with the launch argument `-KANEVAS_TABLE` (it has no entry in the app yet).
 
 ## Build and test
 

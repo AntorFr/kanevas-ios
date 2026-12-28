@@ -1,6 +1,6 @@
 # Status — kanevas-ios
 
-> MàJ : 2026-11-28
+> MàJ : 2026-12-28
 
 ## État
 
@@ -24,12 +24,21 @@ Tests : `FailureMappingTests` (unitaire), `OfflineTests` (UI, port qui s'éveill
 Session livrée (feature `kanevas-ios-session`, P-1 à P-3, B-1 à B-4) : `SessionReset` (App, Debug seul) vide le magasin de la WKWebView quand `-KANEVAS_CLEAR_SESSION` est passé, avant le premier chargement (AD-session-1) ; la persistance reste celle de la web view (AD-session-2). `SessionTests` (UI) : première connexion jusqu'à la carte, relance après arrêt du processus sans reconnexion puis fiche de « Maître Aldric » (« Ouvrir la fiche »), session vidée puis reconnexion. Le bouchon sert « Mes univers » à la racine : la carte s'atteint par les liens de la page. 
 Page épinglée (feature `kanevas-ios-web-epingle`) : les tests UI servent une version épinglée de la page construite de Kanevas. `KANEVAS_WEB_VERSION` (une ligne, le tag de la Release, aujourd'hui `v0.50.0`) est le seul geste pour changer la page ; `Scripts/fetch-kanevas-web.sh` télécharge l'archive et sa somme, vérifie, décompresse dans un cache hors du dépôt et affiche le chemin (code 1 : `checksum mismatch` ou `no archive for <version>` ; code 3 : banc/réseau). `KanevasWeb` (harnais) le lance, compare le `VERSION` de l'archive à l'épingle et le trace en tête de la suite ; `StubServer` lance `node lancer-bouchon.mjs`. Plus de cargo, wasm-pack, `Scripts/build-kanevas-web.sh`, `.kanevas-web/`, `fetch-kanevas.sh`, `KANEVAS_SRC` ni `installation:` : la correction `rouge-kanevas-ios-2` est sans objet.
 
+Coquille du mode table (branche `table/I1`, en local) : pages construites de Kanevas embarquées (`Scripts/embed-web.sh` → `App/Web/`, ignoré)
+et servies par `kanevas-local://localhost/` (`LocalRouter` pur, `AppSchemeHandler`), porte du pont (`BridgeGate`, enveloppe générique `BridgeMessage`),
+lecture de l'en-tête d'un paquet (`PackageManifest`, pas encore branchée). Entrée Debug seulement (`-KANEVAS_TABLE`). AD-table-1 à 6.
+
 ## Reste
+
+- Mode table : son natif, base locale et effet des messages du pont, second écran, descente, remontée, jeton, bouton d'entrée.
+- `Tests/UnitTests/Fixtures/pont/` : remplacer les deux exemples provisoires par la copie datée de ceux du site.
 
 - Preuve de la suite entière : jouée par `attester` avant la recette ; `testAppShowsAccountChoicePage` (StubSignInPageUITests) rejoué 3 fois de suite, vert, sur le banc (feature `rouge-kanevas-ios-1`).
 
 ## Pièges
 
+- XcodeGen `optional: true` sur un dossier absent génère quand même la référence, et Xcode refuse alors de construire : `App/Web` est copié par une étape de construction.
+- Une tâche `WKURLSchemeTask` arrêtée ne doit plus rien recevoir (l'app se ferme) ; son identifiant d'objet peut resservir à la suivante.
 - `-KANEVAS_CLEAR_SESSION` n'existe qu'en Debug ; le premier lancement d'un test le passe, les cookies du simulateur survivant d'un test à l'autre.
 - Dans le bouchon, des liens de la page se disent non touchables : les tests touchent leur centre.
 - Le banc n'a besoin que de node (>= 20) et du réseau ; le premier bouchon d'une exécution lance `npm ci --omit=dev` dans l'archive (délai de démarrage plus long).

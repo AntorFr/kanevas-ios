@@ -27,6 +27,9 @@ journey or screen here and nothing in the app supports it (AD-7).
 - **B-6** — With the network down or Kanevas unreachable, the app says so and offers a retry; it never shows a blank page.
 - **B-7** — The app is built and its tests played by the chain (banc Xcode), with screenshots as evidence.
 
+- **B-8** — The game master plays a session at the table without any network, on the same iPad, with Kanevas' own pages.
+  Under construction: today the embedded pages open, nothing more (AD-table-1 to 6). It belongs to the game master, not to the children.
+
 ## Journeys
 
 - **P-1 — First launch.** The child opens the app (E-1 loading) → Kanevas redirects to Authelia
@@ -41,6 +44,6 @@ journey or screen here and nothing in the app supports it (AD-7).
 
 ## Out of scope
 
-Any native function beyond the shell (offline mode, notifications, editing content); App Store or
+Any native function beyond the shell and the table mode of B-8 (offline mode of the **site**, notifications, editing content); App Store or
 TestFlight distribution; any change to the Kanevas web product (a Kanevas change needed by the app is
 a feature on `AntorFr/kanevas`); iPhone layout; native OIDC flow (see AD-2); any in-app support for installing or re-signing (sideload is a manual gesture of the parent, AD-7).
