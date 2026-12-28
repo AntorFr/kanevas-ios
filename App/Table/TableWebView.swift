@@ -4,14 +4,15 @@ import KanevasCore
 
 /// The table mode (AD-table-1): the embedded pages of Kanevas, full screen, served without a network.
 struct TableView: View {
-    /// What takes the messages other than the sound's.
+    /// What takes the messages neither the base nor the sound do.
     var onMessage: BridgeGate.Receiver = BridgeGate.takesNothing
-    @StateObject private var sound = TableSound(media: TableLaunch.media)
+    @StateObject private var mode = TableMode()
 
     var body: some View {
         if let site = EmbeddedSite.folder() {
-            TableWebView(site: site, startPath: TableLaunch.startPath, onMessage: sound.receiver(orElse: onMessage),
-                         events: sound.events)
+            TableWebView(site: site, startPath: TableLaunch.startPath, media: mode.base.medium,
+                         onMessage: mode.sound.receiver(orElse: mode.base.receiver(orElse: onMessage)),
+                         events: mode.sound.events, onPageBack: mode.sayResumed)
                 .ignoresSafeArea()
                 .background(Color.black.ignoresSafeArea())
         } else {
@@ -42,12 +43,25 @@ enum TableLaunch {
     /// `-KANEVAS_TABLE_SITE <folder>` serves another folder than the embedded one (UI tests, simulator).
     static var siteOverride: URL? { value(of: "-KANEVAS_TABLE_SITE").map { URL(fileURLWithPath: $0, isDirectory: true) } }
 
-    /// `-KANEVAS_TABLE_MEDIA <folder>` finds the sounds there, each file named by its SHA-256 print: until sessions are
-    /// downloaded, the only way to have any.
+    /// `-KANEVAS_TABLE_MEDIA <folder>` finds the sounds there, each file named by its SHA-256 print: before those of the
+    /// sessions of the device.
     static func media(_ print: String) -> URL? {
         guard let file = value(of: "-KANEVAS_TABLE_MEDIA").map({ URL(fileURLWithPath: $0).appendingPathComponent(print) }),
               FileManager.default.fileExists(atPath: file.path) else { return nil }
         return file
+    }
+
+    /// `-KANEVAS_TABLE_BASE <folder>` keeps the base there: a test starts from an empty one, and finds it again.
+    static var baseFolder: URL { value(of: "-KANEVAS_TABLE_BASE").map { URL(fileURLWithPath: $0, isDirectory: true) } ?? ownFolder }
+
+    /// `-KANEVAS_TABLE_SEED <file>` files a session as a download would: `{ "univers", "paquet", "bail" }`, the package and
+    /// the lease as texts, the lease null when the session is only downloaded.
+    static func seed(_ store: TableStore) throws {
+        guard let file = value(of: "-KANEVAS_TABLE_SEED") else { return }
+        struct Seed: Decodable { let univers: Int64; let paquet: String; let bail: String? }
+        let seed = try JSONDecoder().decode(Seed.self, from: Data(contentsOf: URL(fileURLWithPath: file)))
+        let fingerprint = try store.file(package: seed.paquet, universe: seed.univers, at: Date()).fingerprint
+        if let lease = seed.bail { try store.file(lease: lease, of: fingerprint) }
     }
 
     private static func value(of name: String) -> String? {
@@ -60,7 +74,13 @@ enum TableLaunch {
     static let startPath = "/"
     static let siteOverride: URL? = nil
     static func media(_ print: String) -> URL? { nil }
+    static var baseFolder: URL { ownFolder }
     #endif
+
+    private static var ownFolder: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Kanevas", isDirectory: true)
+    }
 }
 
 /// The game master's web view. Its configuration is its own: the local scheme and the bridge are never given to the view
@@ -68,15 +88,18 @@ enum TableLaunch {
 struct TableWebView: UIViewRepresentable {
     let site: URL
     let startPath: String
+    let media: (String) -> LocalFile?
     let onMessage: BridgeGate.Receiver
     let events: PageEvents
+    /// The page is loaded again after its process ended.
+    let onPageBack: () -> Void
 
-    func makeCoordinator() -> TableNavigation { TableNavigation() }
+    func makeCoordinator() -> TableNavigation { TableNavigation(onPageBack: onPageBack) }
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
-        configuration.setURLSchemeHandler(AppSchemeHandler(router: LocalRouter(site: site, door: .gm)),
+        configuration.setURLSchemeHandler(AppSchemeHandler(router: LocalRouter(site: site, door: .gm, media: media)),
                                           forURLScheme: LocalAddress.scheme)
         configuration.userContentController.addScriptMessageHandler(BridgeGate(receiver: onMessage),
                                                                     contentWorld: .page, name: BridgeGate.name)
@@ -171,8 +194,13 @@ final class PageEvents {
 /// The delegate of the table's view, apart from the site's `NavigationCoordinator`: other rules, and a page to bring back.
 final class TableNavigation: NSObject, WKNavigationDelegate {
     private let opener: URLOpening
+    private let onPageBack: () -> Void
+    private var bringsBack = false
 
-    init(opener: URLOpening = URLOpener.current) { self.opener = opener }
+    init(opener: URLOpening = URLOpener.current, onPageBack: @escaping () -> Void) {
+        self.opener = opener
+        self.onPageBack = onPageBack
+    }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -193,6 +221,12 @@ final class TableNavigation: NSObject, WKNavigationDelegate {
     /// again where it was: what was played is filed by the app, not held by the page.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         guard let url = LocalAddress.contains(webView.url) ? webView.url : LocalAddress.url(path: "/") else { return }
+        bringsBack = true
         webView.load(URLRequest(url: url))
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if bringsBack { onPageBack() }
+        bringsBack = false
     }
 }
