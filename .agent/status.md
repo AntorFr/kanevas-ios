@@ -44,17 +44,24 @@ l'écran branché, la dernière vue gardée, évènement `ecran`), `PlayersPage`
 l'écran des joueurs du site ; `-KANEVAS_TABLE_FAKE_SCREEN` (Debug) remplace l'écran dans les tests. **Sur l'iPad : pas fait** (télé par câble,
 AirPlay, recopie de l'écran en mode site, son pendant le branchement).
 
+Synchronisation et entrée (branche `table/I5`, en local) : `SyncClient` (descendre, emporter, remonter), `SiteDoor`, `Token` (trousseau),
+`TableEntry` (bouton « Table de jeu », saisie du jeton), `DisplayArchive` (affichages animés lus dans l'archive du paquet). AD-table-10 et 11. Une
+séance jouée se retire de l'iPad (`supprimer_paquet`) une fois tout remonté et le bail fini.
+
+Affichages animés et tenue (branche `table/I6`, en local) : manifeste d'un affichage refusé à l'écran des joueurs, image absente jamais dessinée en
+« ? » sur la télé (`PlayersPage.hidesMissingPictures`), veille empêchée en mode table et prouvée par un test (`-KANEVAS_SHOW_SLEEP`, Debug).
+
 ## Reste
 
-- Mode table : écoute du son sur l’iPad ; second écran sur une vraie télé, fichiers des archives d'affichages (`/_app/artefacts/`, 404 aujourd'hui : l'écran des joueurs reste noir quand le MJ en montre un ; aucune tranche ne l'a), descente, remontée, jeton, bouton d'entrée.
-- Rien n'enlève de l'appareil une séance jouée et remontée (paquet et médias) : le contrat du pont n'a pas de message pour cela.
+- Mode table, **sur le vrai iPad** : le son, la télé (câble, AirPlay), le trousseau, l'écran qui reste allumé, une vraie séance descendue et remontée.
+- Quand `table/A1b` sera fusionnée côté site : reprendre la copie des exemples du pont (`reponses/lire-paquet.json` y gagne `portraits`).
 
 - Preuve de la suite entière : jouée par `attester` avant la recette ; `testAppShowsAccountChoicePage` (StubSignInPageUITests) rejoué 3 fois de suite, vert, sur le banc (feature `rouge-kanevas-ios-1`).
 
 ## Pièges
 
 - `==` de Swift tient deux écritures d'un accent pour égales : un texte rangé se compare en SQL, ou par ses octets.
-- `seances` met le paquet le plus récent en tête, et la page prend la première ligne de la séance : redescendre une séance emportée sans la remonter cacherait sa partie. À garder en écrivant la descente.
+- La page des joueurs dessine ce qu'on lui répond : une image en échec y met un « ? », le texte d'un 404 s'écrit dans un cadre.
 - Un objet qui passe le pont perd l'ordre de ses clés (dictionnaire) : un ordre qui compte doit être une liste. Vers la page, l'app trie les clés pour qu'il ne bouge pas.
 - `didFinish` tombe avant que le site ait chargé l'écran des joueurs : attendre `window.__kanevas`, sinon la vue est perdue (cette page n'a pas de pont pour la redemander).
 - `simctl` ne répond pas depuis un test UI (il tourne dans le simulateur) : pas de vrai écran branché dans la suite. Le simulateur ne recopie jamais l'écran d'une app.

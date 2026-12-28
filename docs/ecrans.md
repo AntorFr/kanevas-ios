@@ -44,7 +44,7 @@
 - **E-4**: black while its page loads (under a second in the simulator), then the last view; before any view, the waiting picture of the
   site. Unplugged then plugged again, or page ended by iPadOS: the last view comes back by itself. Out of E-3 the plugged screen mirrors the iPad, as
   before. The iPad left for another app: iPadOS takes the screen away after a few seconds, and gives it back at the return.
-  An animated display plays in its own frame (AD-table-11).
+  An animated display plays in its own frame (AD-table-11). A picture this iPad lacks leaves its place empty, never the « ? » of the browser.
 
 ## E-2 detail (kanevas-ios-hors-reseau)
 

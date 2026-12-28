@@ -66,7 +66,13 @@ that the site mode is still mirrored, AirPlay, a real television, its sound, and
 
 `TableEntryTests` (UI) puts a token in the real Keychain of the simulator, with a loopback server for the site: refused, without the tool, taken; the button
 that opens the table, on which pages, over E-2; the way back; the token removed. `TableDisplayTests` (UI) plays an animated display on both screens and has
-it try to get out of its frame.
+it try to get out of its frame, and ask for a picture the archive lacks: the game master sees that it is missing, the players nothing.
+`-KANEVAS_SHOW_SLEEP` (Debug only) writes at the top left whether the iPad may go to sleep by itself: `TableEntryTests` reads it on the site, in the
+table, back from another app, and back on the site. **Only a real iPad** proves that the screen stays on.
+
+Checked by hand on 2026-12-28 on the real external display of the simulator (iPad Air 13, iOS 27.3), with the site's own players' screen
+(`AntorFr/kanevas`, commit `ca009471`): an animated display drawn with its settings and its state; a view whose picture is absent, shown and
+replaced for 25 seconds and filmed: the « ? » on none of 1,360 frames, on 463 of 1,343 before.
 
 `SyncClientTests` (unit) plays the synchronisation against `FakeKanevas`, a double of the token door behind a `URLProtocol`: a download cut and resumed, a stale
 package, a refused lease, a lease or an upload whose answer was lost, an entry the server forgot, the token in nothing that prints or is filed.

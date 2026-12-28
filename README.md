@@ -8,7 +8,7 @@ The children's iPad app for Kanevas: a SwiftUI shell around one full-screen `WKW
 - `project.yml`: XcodeGen definition (the `.xcodeproj` is generated, never committed).
 - `Sources/KanevasCore`, `Package.swift`: pure logic (base URL resolution, navigation policy, failure mapping to the unreachable state; for the table: local routing, byte ranges, bridge messages, sound orders and what plays, the view of the players, package header, local base).
 - `Config/`: the server address (`Kanevas.xcconfig`, example values; `Local.xcconfig`, yours, ignored by git).
-- `App/Table/`: the table mode (AD-table-1 to 9): the embedded pages, their local scheme, the gate of the bridge, the native sound, the base behind the bridge, the players' screen.
+- `App/Table/`: the table mode (AD-table-1 to 11): the embedded pages, their local scheme, the gate of the bridge, the native sound, the base behind the bridge, the players' screen, the synchronisation, the token and the way in.
 - `App/`: the shell (`Views/`, `Navigation/`, `Support/` for the system URL opening, `SessionReset.swift` for the Debug-only session clearing).
 - `Tests/UnitTests`, `Tests/UITests` (with the Kanevas stub harness).
 
@@ -35,7 +35,8 @@ Links to hosts other than Kanevas and its Authelia open in the system browser, n
 
 The game master's mode, under construction: Kanevas' own pages, embedded in the app and served without a network. `sh Scripts/embed-web.sh`
 copies the pages of the pinned release into `App/Web/` (ignored by git), `sh Scripts/embed-web.sh <dist/public>` those of a local build;
-the next build puts them in the app. Open it in Debug with the launch argument `-KANEVAS_TABLE` (it has no entry in the app yet).
+the next build puts them in the app. The way in is « Table de jeu », shown once a token is kept
+(AD-table-10); in Debug the launch argument `-KANEVAS_TABLE` opens it directly.
 
 ## Build and test
 

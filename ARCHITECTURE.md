@@ -151,7 +151,10 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   waits for `window.__kanevas`, and for a first drawing, before it sends and uncovers: until then the screen is black, never the white of
   an empty page. Events cross as a text with its keys sorted: WebKit hands objects over as dictionaries, and the players would see
   a list change its order at each gesture. The order the page gave is lost before that, in the message itself: an order that
-  matters must be a list. From iPadOS 27 the scene comes only to an app that registers a scene accessory: `ExternalScreenRequest`,
+  matters must be a list. **A picture that does not come is not drawn**, in the page and in the frames of the displays: a script of the app,
+  in a world the page does not see, hides an image that failed and shows it again if it loads. The « ? » of WebKit has no place on a
+  television; the game master's page keeps it, where it says that something is missing. Rejected: an empty picture served in place of
+  the 404 (the page could no longer tell). From iPadOS 27 the scene comes only to an app that registers a scene accessory: `ExternalScreenRequest`,
   in the table's view and nowhere else. Before, it always comes, and gets no window outside the table mode: in both cases the site mode is mirrored
   as it was. `UIApplicationSupportsMultipleScenes` is true for that second scene (the simulator does without, Apple's text says that UIKit then
   never creates more than one), and the app delegate closes a second window on the iPad: two tables would write in one
@@ -180,6 +183,9 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   the page of its manifest. The name is the archive's print for the game master, the key of the display for the players, who get only that of the last view.
   It is served with the policy of the site, `sandbox` included, where the scheme stands for `'self'` (a frame without an origin has none): no
   bridge (AD-table-5), no connection, no storage, not the page around. The archive has its print, so its control sums are not read again.
+  Two things follow the site (Kanevas AD-seance-5): `manifeste.json` answers 404 to the players, because it names the fields reserved to
+  the game master and may hold their first values; what a system slips into an archive (`__MACOSX`, `.DS_Store`…) is not a file of the
+  display. An absent file is a 404 without a word: a frame would write it on the television.
 - **AD-7 — Distribution.** Sideload, free Apple ID; no signing secret in the repository or the chain. The bench builds for the simulator only.
 - **AD-8 — Deployment.** None on the cluster: the app consumes deployed Kanevas. Nothing goes to `k8s-home-lab`.
 
