@@ -159,6 +159,16 @@ final class PlayersPage: UIViewController, WKNavigationDelegate {
     await new Promise((next) => { setTimeout(next, 300); requestAnimationFrame(() => requestAnimationFrame(next)); });
     """
 
+    /// A picture that does not come is not drawn: WebKit would put its « ? » on the television. In the frames of the displays
+    /// too, and in a world of its own: the page sees nothing of it but the style.
+    private static let hidesMissingPictures = WKUserScript(source: """
+    for (const [event, seen] of [['error', 'hidden'], ['load', '']]) {
+      document.addEventListener(event, ({ target }) => {
+        if (target instanceof HTMLImageElement || target instanceof SVGImageElement) target.style.visibility = seen;
+      }, true);
+    }
+    """, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .defaultClient)
+
     private let web: WKWebView
     private let events = PageEvents()
     /// Black over the page while it loads: the site is white until this screen is drawn, a flash in a dark room.
@@ -173,6 +183,7 @@ final class PlayersPage: UIViewController, WKNavigationDelegate {
         configuration.setURLSchemeHandler(AppSchemeHandler(router: router), forURLScheme: LocalAddress.scheme)
         // An animated display may move by itself, never make a sound: the sound of the table is the app's.
         configuration.mediaTypesRequiringUserActionForPlayback = .audio
+        configuration.userContentController.addUserScript(Self.hidesMissingPictures)
         web = WKWebView(frame: .zero, configuration: configuration)
         super.init(nibName: nil, bundle: nil)
         events.view = web

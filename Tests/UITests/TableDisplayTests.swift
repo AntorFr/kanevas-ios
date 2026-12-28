@@ -29,14 +29,15 @@ final class TableDisplayTests: XCTestCase {
         app.launch()
         for door in ["mj", "joueurs"] {
             if door == "joueurs" { app.buttons["fakeScreen"].tap() }
-            for line in ["origine null, marge 7px, image 30", "page autour: refuse", "pont: refuse", "medias: refuse", "dehors: refuse",
-                         "rangement: refuse", "tour 3"] {
+            // A picture the archive lacks: the game master sees that it is missing, the television shows nothing.
+            for line in ["origine null, marge 7px, image 30", "absente: \(door == "mj" ? "visible" : "hidden")", "page autour: refuse",
+                         "pont: refuse", "medias: refuse", "dehors: refuse", "rangement: refuse", "tour 3"] {
                 XCTAssertTrue(app.webViews.staticTexts["\(door) \(line)"].waitForExistence(timeout: 30),
                               "missing « \(door) \(line) » in \(app.debugDescription)")
             }
         }
-        // The players name it by its key; the print is an address for the game master only.
-        XCTAssertTrue(app.webViews.staticTexts["par empreinte: 404"].waitForExistence(timeout: 10), app.debugDescription)
+        // The players name it by its key; the print is an address for the game master only, and so is the manifest.
+        XCTAssertTrue(app.webViews.staticTexts["par empreinte: 404, manifeste: 404"].waitForExistence(timeout: 10), app.debugDescription)
         attachScreenshot("table-display", of: app)
     }
 
@@ -54,6 +55,9 @@ final class TableDisplayTests: XCTestCase {
           const dire = (texte) => { const p = document.createElement('p'); p.textContent = data.pour + ' ' + texte; document.body.append(p); };
           const essai = async (nom, faire) => { try { dire(nom + ': ' + await faire()); } catch { dire(nom + ': refuse'); } };
           dire('origine ' + origin + ', marge ' + getComputedStyle(document.body).marginTop + ', image ' + document.images[0].naturalWidth);
+          const absente = document.body.appendChild(new Image());
+          await new Promise((fini) => { absente.onerror = () => setTimeout(fini); absente.src = '../images/absente.svg'; });
+          dire('absente: ' + getComputedStyle(absente).visibility);
           await essai('page autour', () => parent.document.title);
           await essai('pont', () => webkit.messageHandlers.kanevas.postMessage({ v: 1, type: 'seances' }));
           await essai('medias', async () => (await fetch('/_app/medias/\(print)')).status);
@@ -84,7 +88,8 @@ final class TableDisplayTests: XCTestCase {
           window.__kanevas = { recevoir: async ({ vue }) => {
             montrer('tableau-de-course', vue);
             const p = document.createElement('p');
-            p.textContent = 'par empreinte: ' + (await fetch('/_app/artefacts/\(print)/')).status;
+            const statut = async (suite) => (await fetch('/_app/artefacts/' + suite)).status;
+            p.textContent = 'par empreinte: ' + await statut('\(print)/') + ', manifeste: ' + await statut('tableau-de-course/manifeste.json');
             document.body.append(p);
           } };
         }

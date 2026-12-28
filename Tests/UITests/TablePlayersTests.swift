@@ -35,6 +35,8 @@ final class TablePlayersTests: XCTestCase {
         see("porte: joueurs, pont: undefined")
         see("vue deux, medias 404 200, empreinte 404, base 404")
         see("ordre: a b c d e f g h")
+        // One the device lacks, one that is no picture, then a true one in its place: never the « ? » of the browser.
+        see("images: hidden hidden, puis visible")
         XCTAssertFalse(texts["vue un, medias 200 404, empreinte 404, base 404"].exists)
 
         // A view pushed while the screen is there.
@@ -79,6 +81,15 @@ final class TablePlayersTests: XCTestCase {
             dire(type + ' ' + vue.nom + ', medias ' + await statut('/_app/medias/jeton1') + ' ' + await statut('/_app/medias/jeton2')
               + ', empreinte ' + await statut('/_app/medias/' + '\(first)') + ', base ' + await statut('/_app/v1/seances'));
             dire('ordre: ' + Object.keys(vue.par).join(' '));
+            const image = async (adresse, i = document.body.appendChild(new Image(60, 40))) => {
+              await new Promise((fini) => { i.onload = i.onerror = () => setTimeout(fini); i.alt = 'Le quai'; i.src = adresse; });
+              return i;
+            };
+            const voit = (i) => getComputedStyle(i).visibility;
+            const absente = await image('/_app/medias/absente'), autre = await image('/_app/medias/jeton2');
+            const avant = voit(absente) + ' ' + voit(autre);
+            await image("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='6' height='4'/>", absente);
+            dire('images: ' + avant + ', puis ' + voit(absente));
           } };
         }
         </script></body></html>
