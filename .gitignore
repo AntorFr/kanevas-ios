@@ -9,5 +9,8 @@ DerivedData/
 App/Info.plist
 # The real server address, local to each machine (Config/Local.xcconfig.example).
 Config/Local.xcconfig
+build/
+# The built Kanevas site, copied by Scripts/embed-web.sh.
+App/Web/
 # Copie du dernier rapport d’attester, écrite à la racine par la chaîne : jamais versionnée.
 rapport-tests.json
