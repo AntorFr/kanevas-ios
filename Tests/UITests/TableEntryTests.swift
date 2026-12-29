@@ -1,29 +1,37 @@
 import XCTest
 
-/// The way into the table mode (AD-table-10), with the real Keychain: without a token nothing shows, a token the site refuses
-/// is not kept, and with one the table opens, without a network too. The site is a server of the test.
+/// The way into the table mode (AD-table-10): the account signed in on the site decides, or a session already on the iPad, and
+/// the table opens without a network. The site is a server of the test.
 final class TableEntryTests: XCTestCase {
     private var folder: URL!
     private let server = StatusServer()
-    private let token = "kvs_essai_un-secret-bien-garde"
+    private let list = "/api/univers/7/outils/table/seance/seances"
 
     override func setUpWithError() throws {
         continueAfterFailure = false
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("entree-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try fileSession(in: folder, media: [:])
         try Data("""
-        <!doctype html><html><head><!--KANEVAS_BOUCHON--></head><body><p id="t"></p><script type="module">
-        const e = await webkit.messageHandlers.kanevas.postMessage({ v: 1, type: 'etat' });
-        document.getElementById('t').textContent = 'table: ' + e.jeton + ' ' + e.univers;
+        <!doctype html><html><head><!--KANEVAS_BOUCHON--></head><body><p id="t"></p><p id="s"></p><script type="module">
+        const pont = (type, champs) => webkit.messageHandlers.kanevas.postMessage({ v: 1, type, ...champs });
+        const lire = async () => { let dit;
+          try { dit = (await pont('seances_serveur', { univers: 7 })).reponse; } catch (e) { dit = e.message; }
+          document.getElementById('s').textContent = 'serveur: ' + dit; };
+        window.__kanevas = { recevoir: (e) => { if (e.type === 'reprise') lire(); } };
+        await pont('seances');
+        document.getElementById('t').textContent = 'table: ' + (await pont('etat')).univers;
+        await lire();
         </script><button onclick="history.pushState(null, '', '/table/7/une-seance')">jouer</button></body></html>
         """.utf8).write(to: folder.appendingPathComponent("index.html"))
         try server.start(status: 404, body: "rien ici")
-        server.require(token: token)
-        server.serve("<h1>accueil</h1><a href='/univers/les-confins'>univers</a>", at: "/")
-        server.serve("<h1>univers</h1><a href='/univers/les-confins/fiches/1'>fiche</a> <a href='/compte/jetons'>jetons</a>", at: "/univers/les-confins")
+        server.requireSession()
+        server.serve("<h1>accueil</h1><a href='/univers/les-confins'>univers</a> <a href='/connexion'>connexion</a>", at: "/")
+        server.serve("<h1>connexion</h1><a href='/'>retour</a>", at: "/connexion")
+        server.serve("<h1>univers</h1><a href='/univers/les-confins/fiches/1'>fiche</a> <a href='/'>retour</a>", at: "/univers/les-confins")
         server.serve("<h1>fiche</h1><a href='/'>retour</a>", at: "/univers/les-confins/fiches/1")
-        server.serve("<h1>jetons</h1><a href='/'>retour</a>", at: "/compte/jetons")
-        server.serve("{\"univers\":{\"id\":7,\"nom\":\"Les confins\"}}", at: "/api/v1/univers/les-confins")
+        server.serve("{\"seances\":[],\"curseur\":null}", at: list)
+        account("mj")
     }
 
     override func tearDown() {
@@ -31,48 +39,47 @@ final class TableEntryTests: XCTestCase {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    func testTheTableOpensOnceATokenIsKept() throws {
+    /// The role of the account in the universe, by its key and by its number.
+    private func account(_ role: String) {
+        for universe in ["les-confins", "7"] {
+            server.serve("{\"id\":7,\"nom\":\"Les confins\",\"role\":\"\(role)\"}", at: "/api/univers/\(universe)")
+        }
+    }
+
+    func testTheGameMasterPlaysWithoutAConnectionWithTheAccountOfTheSite() throws {
         var app = launch()
-        let open = app.buttons["openTable"], tokens = app.buttons["tableToken"]
+        let open = app.buttons["openTable"]
         expectPage("accueil", in: app, timeout: 30)
         XCTAssertTrue(app.staticTexts["may sleep"].exists, app.debugDescription)
-        // A test cut before its end left its token: another port is another site, so it does not show here.
-        XCTAssertFalse(open.exists)
-        XCTAssertFalse(tokens.exists)
-        app.webViews.links["univers"].tap()
-        expectPage("univers", in: app)
-        app.webViews.links["jetons"].tap()
-        XCTAssertTrue(tokens.waitForExistence(timeout: 10), app.debugDescription)
-        attachScreenshot("table-token-button", of: app)
 
-        // The universe is the one the game master was in; a token the site refuses is not kept, nor one without the tool.
-        tokens.tap()
-        XCTAssertTrue(app.textFields["universeField"].waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertEqual(app.textFields["universeField"].value as? String, "les-confins")
-        try save("kvs_faux", in: app, says: "refuse ce jeton")
-        try save(token, in: app, says: "l’outil « Séance »")
-        attachScreenshot("table-token-refused", of: app)
-        server.serve("{\"seances\":[],\"curseur\":null}", at: "/api/v1/univers/7/outils/table/seance/seances")
-        app.buttons["saveToken"].tap()
-        XCTAssertTrue(app.textFields["universeField"].waitForNonExistence(timeout: 10), app.debugDescription)
+        // Nobody signed in, then a player: nothing shows.
+        follow("univers", to: "univers", in: app)
+        XCTAssertFalse(open.waitForExistence(timeout: 3))
+        account("joueur")
+        follow("retour", to: "accueil", in: app)
+        follow("connexion", to: "connexion", in: app)
+        follow("retour", to: "accueil", in: app)
+        follow("univers", to: "univers", in: app)
+        XCTAssertFalse(open.waitForExistence(timeout: 3))
 
-        // On the home of the site and of a universe, not over the buttons of a page.
-        expectPage("jetons", in: app)
-        app.webViews.links["retour"].tap()
+        // The game master, on the home of the universe and there only while the iPad holds no session.
+        account("mj")
+        follow("retour", to: "accueil", in: app)
+        XCTAssertFalse(open.waitForExistence(timeout: 2))
+        follow("univers", to: "univers", in: app)
         XCTAssertTrue(open.waitForExistence(timeout: 10), app.debugDescription)
-        expectPage("accueil", in: app)
-        app.webViews.links["univers"].tap()
-        expectPage("univers", in: app)
-        app.webViews.links["fiche"].tap()
-        XCTAssertTrue(open.waitForNonExistence(timeout: 10))
-        expectPage("fiche", in: app)
-        app.webViews.links["retour"].tap()
-        XCTAssertTrue(open.waitForExistence(timeout: 10), app.debugDescription)
-
-        // The table, and back: no way out over a session.
+        XCTAssertEqual(open.label, "Table de jeu hors connexion")
         attachScreenshot("table-entry", of: app)
+        follow("fiche", to: "fiche", in: app)
+        XCTAssertTrue(open.waitForNonExistence(timeout: 10))
+        follow("retour", to: "accueil", in: app)
+        follow("univers", to: "univers", in: app)
+        XCTAssertTrue(open.waitForExistence(timeout: 10))
+
+        // The table, without a word about a token, and back: no way out over a session.
         open.tap()
-        XCTAssertTrue(app.webViews.staticTexts["table: true 7"].waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(app.webViews.staticTexts["table: 7"].waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(app.webViews.staticTexts["serveur: {\"seances\":[],\"curseur\":null}"].waitForExistence(timeout: 20), app.debugDescription)
         let leave = app.buttons["leaveTable"]
         XCTAssertTrue(leave.waitForExistence(timeout: 10))
         attachScreenshot("table-home", of: app)
@@ -86,33 +93,48 @@ final class TableEntryTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["stays awake"].waitForExistence(timeout: 10), app.debugDescription)
         app.terminate()
 
-        // The site out of reach: the way in stays, over « Kanevas is unreachable ».
+        // The site out of reach, a session on the iPad: neither the network nor an account is needed.
         let port = server.port
         server.stop()
         app = launch(port: port)
         XCTAssertTrue(app.staticTexts["unreachableMessage"].waitForExistence(timeout: 30), app.debugDescription)
         attachScreenshot("table-entry-unreachable", of: app)
         app.buttons["openTable"].tap()
-        XCTAssertTrue(app.webViews.staticTexts["table: true 7"].waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(app.webViews.staticTexts["serveur: hors_reseau"].waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertFalse(app.alerts.firstMatch.exists, "no network is not a refused account")
 
-        // Back on the site, the token leaves the device, and the way in with it.
+        // Back on the site, which the session of the iPad opens the table from, whoever is signed in.
         try server.start(status: 404, body: "rien ici", port: port)
+        server.endSession()
         app.buttons["leaveTable"].tap()
         XCTAssertTrue(app.staticTexts["may sleep"].waitForExistence(timeout: 30), "the site keeps the iPad awake")
         expectPage("accueil", in: app, timeout: 30)
-        app.webViews.links["univers"].tap()
-        expectPage("univers", in: app)
-        app.webViews.links["jetons"].tap()
-        XCTAssertTrue(app.buttons["tableToken"].waitForExistence(timeout: 10))
-        app.buttons["tableToken"].tap()
-        XCTAssertTrue(app.buttons["removeToken"].waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertFalse(app.debugDescription.contains(token), "the token is shown again")
-        app.buttons["removeToken"].tap()
-        XCTAssertTrue(app.buttons["removeToken"].waitForNonExistence(timeout: 10))
-        expectPage("jetons", in: app)
-        app.webViews.links["retour"].tap()
-        XCTAssertTrue(app.webViews.staticTexts["accueil"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["openTable"].exists)
+        XCTAssertTrue(app.buttons["openTable"].waitForExistence(timeout: 10), app.debugDescription)
+
+        // The connection to the site ended: the app says it, and signs in again without leaving the table.
+        app.buttons["openTable"].tap()
+        let alert = app.alerts["Votre connexion au site a expiré"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 20), app.debugDescription)
+        attachScreenshot("table-signed-out", of: app)
+        alert.buttons["Plus tard"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.webViews.staticTexts["serveur: jeton_refuse"].waitForExistence(timeout: 10))
+        app.buttons["leaveTable"].tap()
+        XCTAssertTrue(app.buttons["openTable"].waitForExistence(timeout: 30), app.debugDescription)
+        app.buttons["openTable"].tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 20), app.debugDescription)
+        alert.buttons["Se connecter"].tap()
+        let link = app.webViews.links["connexion"]
+        XCTAssertTrue(link.waitForExistence(timeout: 20), app.debugDescription)
+        attachScreenshot("table-sign-in", of: app)
+        link.tap()
+        XCTAssertTrue(link.waitForNonExistence(timeout: 20), "the sheet stays once signed in")
+        XCTAssertTrue(app.webViews.staticTexts["serveur: {\"seances\":[],\"curseur\":null}"].waitForExistence(timeout: 20), app.debugDescription)
+    }
+
+    private func follow(_ link: String, to page: String, in app: XCUIApplication) {
+        app.webViews.links[link].tap()
+        expectPage(page, in: app)
     }
 
     /// Waits for the page of this title, at the place where it is drawn: do it before touching a link. Just after a page has
@@ -130,20 +152,8 @@ final class TableEntryTests: XCTestCase {
     private func launch(port: Int? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-KANEVAS_TABLE_SITE", folder.path, "-KANEVAS_TABLE_BASE", folder.appendingPathComponent("base").path,
-                                "-KANEVAS_SHOW_SLEEP"]
+                                "-KANEVAS_TABLE_SEED", folder.appendingPathComponent("depart.json").path, "-KANEVAS_SHOW_SLEEP"]
         app.launch(pointingAt: URL(string: "http://127.0.0.1:\(port ?? server.port)/")!)
         return app
-    }
-
-    private func save(_ value: String, in app: XCUIApplication, says words: String) throws {
-        let field = app.secureTextFields["tokenField"]
-        field.tap()
-        if let typed = field.value as? String, typed.contains("•") {
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count))
-        }
-        field.typeText(value)
-        app.buttons["saveToken"].tap()
-        let said = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
-        XCTAssertTrue(said.waitForExistence(timeout: 20), app.debugDescription)
     }
 }

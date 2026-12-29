@@ -16,6 +16,9 @@ final class StubServer {
     private(set) var pid: pid_t = 0
     private let workDir: URL
     private let source: String?
+    /// Fresh per stub: a session cookie left in the simulator's web view data store by an earlier test or run (cookies ignore
+    /// the port) no longer verifies, so the app starts signed out, as the tests assume. Kept over a pause.
+    private var secret = "kanevas-ios-harness-\(UUID().uuidString)"
 
     /// - Parameter source: a built Kanevas in the shape of the archive; the pinned one by default.
     init(host: String = "127.0.0.1", port: Int = StubServer.defaultPort, source: String? = nil) {
@@ -73,9 +76,7 @@ final class StubServer {
         let env: [String: String] = [
             "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
             "HOME": NSHomeDirectory(),
-            // Fresh per stub: a session cookie left in the simulator's web view data store by an earlier test or run
-            // (cookies ignore the port) no longer verifies, so the app starts signed out, as the tests assume.
-            "SESSION_SECRET": "kanevas-ios-harness-\(UUID().uuidString)",
+            "SESSION_SECRET": secret,
         ]
         pid = try Spawn.run("/bin/sh",
                             ["-c", "cd \"$1\" && exec node lancer-bouchon.mjs --port \"$2\" --data \"$3\"", "sh",
@@ -104,6 +105,9 @@ final class StubServer {
         waitpid(pid, &status, 0)
         pid = 0
     }
+
+    /// The sessions of the site opened until now no longer verify, once it is started again.
+    func endSessions() { secret = "kanevas-ios-harness-\(UUID().uuidString)" }
 
     func stop() {
         pause()

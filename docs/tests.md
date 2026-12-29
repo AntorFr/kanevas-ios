@@ -64,8 +64,8 @@ app, unplugged and plugged again, either page's process killed, another app open
 through five kills and three pluggings, never a white frame. The simulator mirrors no app, Apple's included: **only a real iPad** proves
 that the site mode is still mirrored, AirPlay, a real television, its sound, and anything before iPadOS 27.
 
-`TableEntryTests` (UI) puts a token in the real Keychain of the simulator, with a loopback server for the site: refused, without the tool, taken; the button
-that opens the table, on which pages, over E-2; the way back; the token removed. `TableDisplayTests` (UI) plays an animated display on both screens and has
+`TableEntryTests` (UI) reads the way into the table with a loopback server for the site: nobody signed in, a player, the game master, a session on the iPad, the site out of
+reach; on which pages the button is; the way back; the connection to the site ended, said, then signed in again from the table. `TableDisplayTests` (UI) plays an animated display on both screens and has
 it try to get out of its frame, and ask for a picture the archive lacks: the game master sees that it is missing, the players nothing.
 `-KANEVAS_SHOW_SLEEP` (Debug only) writes at the top left whether the iPad may go to sleep by itself: `TableEntryTests` reads it on the site, in the
 table, back from another app, and back on the site. **Only a real iPad** proves that the screen stays on.
@@ -74,20 +74,27 @@ Checked by hand on 2026-12-28 on the real external display of the simulator (iPa
 (`AntorFr/kanevas`, commit `ca009471`): an animated display drawn with its settings and its state; a view whose picture is absent, shown and
 replaced for 25 seconds and filmed: the « ? » on none of 1,360 frames, on 463 of 1,343 before.
 
-`SyncClientTests` (unit) plays the synchronisation against `FakeKanevas`, a double of the token door behind a `URLProtocol`: a download cut and resumed, a stale
-package, a refused lease, a lease or an upload whose answer was lost, an entry the server forgot, the token in nothing that prints or is filed.
-`TableSyncTests` (UI) does the evening against a **real Kanevas**: token, download, lease, site stopped, app killed, upload, session removed. It needs a Kanevas that has the
-table; **the pinned one has not, and the test is skipped** until `KANEVAS_WEB_VERSION` moves. Against a local build of the site, laid out as the archive is
+`SyncClientTests` (unit) plays the synchronisation against `FakeKanevas`, a double of the site's door behind a `URLProtocol`: a download cut and resumed, a stale
+package, a refused lease, a lease or an upload whose answer was lost, an entry the server forgot, the session of the site ended during the return, an account that is not the game
+master's, the cookies in nothing that prints or is filed. `SessionAddressTests` (unit): which page plays a session, and which cookies leave.
+`TableSyncTests` (UI) does the evening against a **real Kanevas**, the pinned one: sign-in, download, lease, site stopped, app killed, session of the site ended, sign-in again, upload,
+session removed; and, online, the site's own game screen with its players' screen on the television. **The pinned Kanevas lacks one route**, the bytes of a file by its key on
+the site's door (`GET /api/univers/:id/fichiers/:ref/contenu`): pictures and animated displays do not come down, and the test then expects `media_absent`. It
+asks the server first, and expects everything once the route is there. Another build is laid out as the archive is
 (`lancer-bouchon.mjs`, `VERSION`, `dist/`, `node_modules/`, links will do):
 
 ```sh
 TEST_RUNNER_KANEVAS_TABLE_WEB=<folder> xcodebuild test … -only-testing:KanevasUITests/TableSyncTests
 ```
 
-Done on 2026-12-28 (iPad Air 13, iOS 27.3 simulator, `AntorFr/kanevas` built around commit `731bc016`): five entries played, sent and folded by the server without a warning; the
-token found neither in the system's log of the app (`log show --debug`) nor in its files. By hand the same day, with the site's own list of the
-sessions (its commit `cee5000b`, `/table` added to its screens): taken away, ready to play, given back. **Only a real iPad** proves the Keychain of a sideloaded app, the network really cut (here
-the server stops), a synchronisation while the iPad is locked, and the time a real session takes.
+`SitePlayersTests` (UI) plays the television of the site (AD-table-12) with a loopback server and `-KANEVAS_TABLE_FAKE_SCREEN`: the players' page while the game screen is open,
+nothing outside of it, black (measured on a screenshot) on an error, on a page that is not the players', signed out, then the view by itself.
+
+Checked by hand on 2026-12-29 on the real external display of the simulator (iPad Air 13, iOS 27.3), with a loopback page in place of the site: the players' page while the game screen is open,
+the window gone out of it, black on a 500.
+
+**Only a real iPad** proves the network really cut (here the server stops), a synchronisation while the iPad is locked, the time a real session takes, a real television on the site, and
+that it is mirrored again out of the game screen.
 
 Unit tests of the table: `LocalRouterTests`, `ByteRangeTests`, `BridgeMessageTests`, `PackageManifestTests`, and `AppSchemeHandlerTests`, for
 which `App/Table/AppSchemeHandler.swift` is compiled into the unit bundle (no host app) and played against a double of `WKURLSchemeTask`.
@@ -97,9 +104,9 @@ encodes back every one of them, `SoundBoardTests` answers those of `son` and `Ta
 
 ## Harness (`Tests/UITests/Harness/`)
 
-- `StatusServer` (`Harness/StatusServer.swift`): loopback server answering one status, changeable during the test, a text of its own at chosen addresses, and 401 to a wrong token. `RouteServer` is a private copy inside `UnreachableBoundariesTests.swift` that adds a status per path and closing a connection unanswered; extend `StatusServer` rather than copy it if a third test needs that.
+- `StatusServer` (`Harness/StatusServer.swift`): loopback server answering one status, changeable during the test, a text and a status of its own at chosen addresses, and a session (401 under `/api/`, a redirection for chosen pages). `RouteServer` is a private copy inside `UnreachableBoundariesTests.swift` that adds a status per path and closing a connection unanswered; extend `StatusServer` rather than copy it if a third test needs that.
 
-- `StubServer` starts and stops the stub at any moment of a test, also after the app has launched; `pause()` stops it and keeps its data. Host `127.0.0.1`. `startStub()` picks a
+- `StubServer` starts and stops the stub at any moment of a test, also after the app has launched; `pause()` stops it and keeps its data and its sessions, `endSessions()` ends those. Host `127.0.0.1`. `startStub()` picks a
   free port per test (`StubServer.freePort()`); `KANEVAS_STUB_PORT` forces one (a bare `StubServer()` defaults to `3055`). A port
   already answering fails the start with a clear message, instead of testing a stub left by a cut run. The test process is a simulator process, so children are spawned with `posix_spawn` (`Process` does not exist on iOS).
 - Pinned archive: `Scripts/fetch-kanevas-web.sh [version]` reads `KANEVAS_WEB_VERSION`, downloads `kanevas-web-<version>.tar.gz` and its `.sha256` from the Release of that tag, checks the sum, unpacks it outside the repository into `${KANEVAS_WEB_CACHE:-$TMPDIR/kanevas-ios-web}/<version>` (reused without network once checked) and prints that folder. Exit 1: `checksum mismatch`, or `no archive for <version>` (Release or asset absent); exit 3: network, `node`, `curl`, `tar` or the cache. `KANEVAS_WEB_BASE_URL` overrides the download base for the script's own tests, `sh Tests/Scripts/fetch-kanevas-web-tests.sh` (no bench, no network, not part of the `xcodebuild` suite: run it by hand after touching the script). A UI test failing with `fetch-kanevas-web.sh failed (exit 3)` is the bench's fault (node or network), not a red test of the app. The harness (`KanevasWeb`) runs it once per run, repeats its failure verbatim, reads the archive's `VERSION`, requires it to equal the pin (without the leading `v`) and logs it at the head of the suite.

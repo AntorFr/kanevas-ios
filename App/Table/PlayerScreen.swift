@@ -2,13 +2,21 @@ import SwiftUI
 import WebKit
 import KanevasCore
 
-/// The players' screen (AD-table-9): the screen plugged into the iPad, and the last view the game master's page built for
-/// it. Shared, because the system creates the scene of that screen by itself, apart from the table. Main thread only.
+/// The players' screen: the one plugged into the iPad. In the table mode it shows the last view the game master's page built
+/// for it (AD-table-9); on the site, the players' screen of the session being played (AD-table-12). Shared, because the system
+/// creates the scene of that screen by itself, apart from both. Main thread only.
 final class PlayerScreen {
     static let shared = PlayerScreen()
 
-    /// Where the players' page finds its files and its media; nil outside the table mode.
-    private var source: (site: URL, media: (String) -> LocalFile?)?
+    private enum Source {
+        /// The table mode: where the players' page finds its files and its media.
+        case table(site: URL, media: (String) -> LocalFile?)
+        /// The site: the address of the players' screen.
+        case site(URL)
+    }
+
+    /// Nil when nobody plays: the screen mirrors the iPad.
+    private var source: Source?
     private var onEvent: ((BridgeMessage) -> Void)?
     /// The view outlives the screen: a screen plugged back shows it again without a gesture.
     private var last: PlayersView?
@@ -24,8 +32,8 @@ final class PlayerScreen {
     /// The table mode begins: a plugged screen becomes the players'. `onEvent` tells the page when one comes or goes.
     /// False when a table has it already: that one keeps it.
     func open(site: URL, media: @escaping (String) -> LocalFile?, onEvent: @escaping (BridgeMessage) -> Void) -> Bool {
-        guard source == nil else { return false }
-        source = (site, media)
+        if case .table = source { return false }
+        source = .table(site: site, media: media)
         self.onEvent = onEvent
         show()
         return true
@@ -37,6 +45,19 @@ final class PlayerScreen {
         onEvent = nil
         last = nil
         window = nil
+    }
+
+    /// The page of the site now plays this session, or none. A table that is open keeps the screen.
+    func follow(_ address: URL?) {
+        switch source {
+        case .table: return
+        case .site(let shown) where shown == address: return
+        case .site where address == nil: close()
+        default:
+            guard let address else { return }
+            source = .site(address)
+            show()
+        }
     }
 
     /// Takes the messages `joueurs` and leaves the others to `next`.
@@ -79,19 +100,29 @@ final class PlayerScreen {
     /// Without a window of the app the system keeps mirroring the iPad, which is what the site mode wants.
     private func show() {
         guard let source, let scene else { return }
-        // A token, then its print, then its bytes: a medium the last view does not name is not there for this page.
-        let router = LocalRouter(site: source.site, door: .players, media: { [weak self] token in
-            self?.last?.print(ofToken: token).flatMap(source.media)
-        }, display: { [weak self] key in
-            self?.last?.print(ofDisplay: key).flatMap(source.media)
-        })
-        let page = PlayersPage(router: router)
-        if let last { page.show(last.event) }
+        let page: UIViewController
+        switch source {
+        case .table(let site, let media): page = tablePage(site: site, media: media)
+        case .site(let address): page = SitePlayersPage(address: address)
+        }
         let window = UIWindow(windowScene: scene)
+        window.backgroundColor = .black
         if let frame { window.frame = frame }
         window.rootViewController = page
         window.isHidden = false
         self.window = window
+    }
+
+    private func tablePage(site: URL, media: @escaping (String) -> LocalFile?) -> PlayersPage {
+        // A token, then its print, then its bytes: a medium the last view does not name is not there for this page.
+        let router = LocalRouter(site: site, door: .players, media: { [weak self] token in
+            self?.last?.print(ofToken: token).flatMap(media)
+        }, display: { [weak self] key in
+            self?.last?.print(ofDisplay: key).flatMap(media)
+        })
+        let page = PlayersPage(router: router)
+        if let last { page.show(last.event) }
+        return page
     }
 
     private func sayState() {
@@ -130,7 +161,7 @@ final class PlayerSceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 /// From iPadOS 27 a plugged screen is offered only to an app that asks for it, through a controller on the screen of the
-/// iPad. In the table's view and nowhere else.
+/// iPad. In the table's view, and on the site while its page is one of the sessions.
 struct ExternalScreenRequest: UIViewControllerRepresentable {
     final class Controller: UIViewController {
         private var registration: AnyObject?
@@ -161,7 +192,7 @@ final class PlayersPage: UIViewController, WKNavigationDelegate {
 
     /// A picture that does not come is not drawn: WebKit would put its « ? » on the television. In the frames of the displays
     /// too, and in a world of its own: the page sees nothing of it but the style.
-    private static let hidesMissingPictures = WKUserScript(source: """
+    static let hidesMissingPictures = WKUserScript(source: """
     for (const [event, seen] of [['error', 'hidden'], ['load', '']]) {
       document.addEventListener(event, ({ target }) => {
         if (target instanceof HTMLImageElement || target instanceof SVGImageElement) target.style.visibility = seen;

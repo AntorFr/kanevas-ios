@@ -10,10 +10,14 @@ final class TableMode: ObservableObject {
     let players: PlayerScreen
     /// Nil when the app was built without the address of a site.
     private let sync: SyncClient?
+    /// The site this app speaks to.
+    let address: URL?
+    /// The site refused the account: the game master is asked to sign in.
+    @Published var signIn: SignIn?
     private var hasPlayers = false
     private var observers: [NSObjectProtocol] = []
 
-    @MainActor init(players: PlayerScreen = .shared) {
+    @MainActor init(universe: Int64?, players: PlayerScreen = .shared) {
         var client: SyncClient?
         let base = TableBridge(folder: TableLaunch.baseFolder, screen: { .object(players.state) }, server: { await client?.state() })
         self.base = base
@@ -22,13 +26,16 @@ final class TableMode: ObservableObject {
         if let site = EmbeddedSite.folder() {
             hasPlayers = players.open(site: site, media: base.medium) { [events = sound.events] in events.send($0) }
         }
-        if let site = BaseURL.resolve(arguments: ProcessInfo.processInfo.arguments, infoDictionary: Bundle.main.infoDictionary) {
-            let network = NetworkWatch(), tokens = TokenStore(site: site)
-            client = SyncClient(means: .init(site: site, access: tokens.read, device: DeviceName.own, hasNetwork: { network.isThere },
-                                             holdAwake: Self.holdAwake),
+        address = BaseURL.resolve(arguments: ProcessInfo.processInfo.arguments, infoDictionary: Bundle.main.infoDictionary)
+        var onRefusal: (SignIn) -> Void = { _ in }
+        if let site = address {
+            let network = NetworkWatch()
+            client = SyncClient(means: .init(site: site, cookies: SiteDoor.webCookies, universe: { universe }, device: DeviceName.own,
+                                             hasNetwork: { network.isThere }, holdAwake: Self.holdAwake, onRefusal: { onRefusal($0) }),
                                 base: base, send: { [events = sound.events] in events.send($0) })
         }
         sync = client
+        onRefusal = { [weak self] in self?.signIn = $0 }
         // A game master who reads or listens touches nothing for minutes.
         UIApplication.shared.isIdleTimerDisabled = true
         var wasAway = false
@@ -46,6 +53,10 @@ final class TableMode: ObservableObject {
         UIApplication.shared.isIdleTimerDisabled = false
         if hasPlayers { players.close() }
     }
+
+    @MainActor func isBack(for signIn: SignIn) async -> Bool { await sync?.isBack(in: signIn.universe) ?? false }
+
+    @MainActor func signedIn() { sync?.signedIn() }
 
     /// Takes the messages of the table, and leaves the others to `next`.
     func receiver(orElse next: @escaping BridgeGate.Receiver) -> BridgeGate.Receiver {
@@ -89,7 +100,7 @@ final class TableBridge: TableBase, @unchecked Sendable {
 
     /// - Parameters:
     ///   - screen: what `etat` says of the second screen; called on the main thread.
-    ///   - server: what it says of the server and of the token.
+    ///   - server: what it says of the server.
     init(folder: URL, screen: @escaping () -> JSONValue, server: @escaping @MainActor () async -> [String: JSONValue]?) {
         self.folder = folder
         self.screen = screen
@@ -143,7 +154,7 @@ final class TableBridge: TableBase, @unchecked Sendable {
         return opened
     }
 
-    /// What the page asks when it opens. The token itself is never in it.
+    /// What the page asks when it opens. « jeton », the word of the bridge, says that there is a universe to ask for.
     @MainActor private func appState() async -> JSONValue {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let server = await server() ?? ["reseau": .bool(false), "jeton": .bool(false), "univers": .null]

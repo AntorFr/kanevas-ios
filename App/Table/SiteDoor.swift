@@ -7,23 +7,31 @@ struct SyncRefusal: Error, Equatable {
     /// The server did nothing of what was asked, for sure: it refused, or was never reached. Otherwise only the answer may
     /// be missing.
     var certain = true
+    /// The site knows no session: it ended, or nobody signed in.
+    var isSignedOut = false
 
     init(_ code: String, certain: Bool = true) {
         self.code = code
         self.certain = certain
     }
 
-    init(_ refusal: BridgeRefusal, certain: Bool = true) { self.init(refusal.rawValue, certain: certain) }
+    init(_ refusal: BridgeRefusal, certain: Bool = true, isSignedOut: Bool = false) {
+        self.init(refusal.rawValue, certain: certain)
+        self.isSignedOut = isSignedOut
+    }
 }
 
-/// The token door of Kanevas, `/api/v1` (AD-table-10), native: no page ever goes through it. The token leaves in one header, to
-/// the site it was given for and nowhere else, and is in nothing this type throws.
+/// The site's own door, `/api/univers` (AD-table-10), with the session of the account signed in on this iPad: the cookies of
+/// the site's view, read at each request. They leave in one header, to the site and nowhere else, and are in nothing this
+/// type throws or prints.
 struct SiteDoor {
-    let site: URL
-    let access: TableAccess
-    let session: URLSession
+    typealias Cookies = () async -> [HTTPCookie]
 
-    /// No cookie, no cache, nothing on the disk: the child's session on the site is not this one's.
+    let site: URL
+    let session: URLSession
+    let cookies: Cookies
+
+    /// No jar, no cache, nothing on the disk: the cookies stay the web view's.
     static func newSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpShouldSetCookies = false
@@ -34,7 +42,7 @@ struct SiteDoor {
         return URLSession(configuration: configuration)
     }
 
-    /// Whether the site answers, whatever it says. Asked without the token.
+    /// Whether the site answers, whatever it says. Asked without a cookie.
     static func answers(at site: URL, session: URLSession) async -> Bool {
         guard let url = URL(string: "/healthz", relativeTo: site) else { return false }
         let request = URLRequest(url: url, timeoutInterval: 3)
@@ -44,7 +52,7 @@ struct SiteDoor {
 
     func call(_ path: String, _ method: String = "GET", query: [URLQueryItem] = [], body: Data? = nil,
               timeout: TimeInterval = 30) async throws -> Data {
-        var request = try request(method, path, query: query, timeout: timeout)
+        var request = try await request(method, path, query: query, timeout: timeout)
         if let body {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -60,7 +68,7 @@ struct SiteDoor {
 
     /// Takes the bytes of a medium into a file of the caller's, which it moves or removes. `progress` counts the bytes received.
     func download(_ path: String, progress: @escaping (Int64) -> Void) async throws -> URL {
-        let request = try request("GET", path)
+        let request = try await request("GET", path)
         let running = Running()
         do {
             return try await withTaskCancellationHandler {
@@ -96,10 +104,16 @@ struct SiteDoor {
         var watch: NSKeyValueObservation?
     }
 
-    /// An address of the token door on this very site. A package names its media by such addresses: one that led elsewhere
-    /// would take the token with it.
-    private func request(_ method: String, _ path: String, query: [URLQueryItem] = [], timeout: TimeInterval = 30) throws -> URLRequest {
-        guard path.hasPrefix("/api/v1/"), !path.contains(".."), let asked = URLComponents(string: path),
+    /// The address of a medium on this door. A package names its media by their address on the door of the tokens: the same
+    /// path, but for its first words.
+    static func address(ofMedium path: String) -> String {
+        let tokens = "/api/v1/univers/"
+        return path.hasPrefix(tokens) ? "/api/univers/" + path.dropFirst(tokens.count) : path
+    }
+
+    /// An address on this very site. A package names its media: one that led elsewhere would take the cookies with it.
+    private func request(_ method: String, _ path: String, query: [URLQueryItem] = [], timeout: TimeInterval = 30) async throws -> URLRequest {
+        guard path.hasPrefix("/api/univers/"), !path.contains(".."), let asked = URLComponents(string: path),
               asked.host == nil, var whole = URLComponents(url: site, resolvingAgainstBaseURL: false) else {
             throw SyncRefusal(.failed)
         }
@@ -112,7 +126,7 @@ struct SiteDoor {
         }
         var request = URLRequest(url: url, timeoutInterval: timeout)
         request.httpMethod = method
-        request.setValue("Bearer \(access.token)", forHTTPHeaderField: "Authorization")
+        request.setValue(SiteCookies.header(await cookies(), for: site, path: url.path), forHTTPHeaderField: "Cookie")
         request.setValue("application/json, */*;q=0.5", forHTTPHeaderField: "Accept")
         return request
     }
@@ -121,10 +135,11 @@ struct SiteDoor {
         guard let status = (response as? HTTPURLResponse)?.statusCode else { throw SyncRefusal(.failed, certain: false) }
         switch status {
         case 200..<300: return
-        case 401, 403: throw SyncRefusal(.tokenRefused)
+        // The words of the bridge, older than this door: no token is meant.
+        case 401, 403: throw SyncRefusal(.tokenRefused, isSignedOut: status == 401)
         case 502, 503, 504: throw SyncRefusal(.offline, certain: false)
         case 500...: throw SyncRefusal(.failed, certain: false)
-        // Out of reach of the token, or gone: the door answers the same to both.
+        // Out of reach of the account, or gone: the door answers the same to both.
         case 404: throw SyncRefusal(body == nil ? .missingMedium : .tokenRefused)
         case 409, 423:
             struct Said: Decodable { let code: String }
@@ -143,10 +158,38 @@ struct SiteDoor {
     }
 }
 
-/// The token door redirects nobody: whatever does would be handed the token.
+/// This door redirects nobody: whatever does would be handed the cookies.
 private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     static let shared = NoRedirect()
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest) async -> URLRequest? { nil }
+}
+
+/// Whether the account signed in on this iPad may take the sessions of a universe away.
+enum Standing: Equatable {
+    /// The game master of this universe, whose tool « Séance » is on.
+    case master(universe: Int64)
+    /// Nobody is signed in, or no longer.
+    case signedOut
+    /// Another account, a player, or a universe without the tool.
+    case other
+    /// The site did not say.
+    case unknown
+
+    /// - Parameter universe: its number or its key, as an address of the site writes it.
+    static func ask(_ door: SiteDoor, universe: String) async -> Standing {
+        struct Said: Decodable { let id: Int64; let role: String }
+        do {
+            let said = try JSONDecoder().decode(Said.self, from: await door.call("/api/univers/\(universe)", timeout: 15))
+            guard said.role == "mj" else { return .other }
+            _ = try await door.call("/api/univers/\(said.id)/outils/table/seance/seances", timeout: 15)
+            return .master(universe: said.id)
+        } catch let refusal as SyncRefusal {
+            guard refusal.code == BridgeRefusal.tokenRefused.rawValue else { return .unknown }
+            return refusal.isSignedOut ? .signedOut : .other
+        } catch {
+            return .unknown
+        }
+    }
 }

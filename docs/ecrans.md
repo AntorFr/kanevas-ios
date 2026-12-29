@@ -5,11 +5,11 @@
 
 | Id | Screen | Who | What they do |
 |---|---|---|---|
-| E-1 | Kanevas web view (full screen) | child | everything: sign in (Authelia page), map, sheets. All content is Kanevas'; the app draws nothing around it, but for the two buttons of the game master below. |
+| E-1 | Kanevas web view (full screen) | child | everything: sign in (Authelia page), map, sheets. All content is Kanevas'; the app draws nothing around it, but for the game master's button below. |
 | E-2 | Kanevas unreachable | child | reads "Kanevas is unreachable", taps **Retry** |
-| E-3 | Table mode (full screen) | game master | plays a session without a network, on the embedded pages of Kanevas. Entered from E-1 or E-2 by « Table de jeu ». |
-| E-5 | Token of the table (sheet over E-1) | game master | gives this iPad the token that brings a session down, or takes it away. |
-| E-4 | Players' screen (the screen plugged into the iPad, full screen) | the players, who only watch | see what the game master shows. Takes no touch. Only while E-3 is open. |
+| E-3 | Table mode (full screen) | game master | plays a session without a network, by choice, on the embedded pages of Kanevas. Entered from E-1 or E-2 by « Table de jeu hors connexion ». |
+| E-5 | Sign-in (sheet over E-3) | game master | signs in again on the site when its session ended, without leaving the table. |
+| E-4 | Players' screen (the screen plugged into the iPad, full screen) | the players, who only watch | see what the game master shows. Takes no touch. While a session is played, on the site (E-1) or in E-3. |
 
 | Actor | E-1 | E-2 |
 |---|---|---|
@@ -24,12 +24,13 @@
   app imposes none.
 - **E-1, links**: a link to an allowed host (Kanevas, its Authelia) stays in the view, and `target=_blank` / `window.open`
   to an allowed host loads in the same view; any other host, and `mailto:`/`tel:`, opens in the system browser and the view stays on its page.
-- **E-1, the game master's buttons** (native, at the bottom, centred; AD-table-10): « Jeton de la table » (`tableToken`) on « Mes jetons d'API » only;
-  « Table de jeu » (`openTable`) once a token is kept, on the home of the site, on that of a universe, on a page that is not the site's (sign-in), and
-  over E-2: that is where a table without a network starts. On the other pages it would lie on their own buttons. Without a token, a child sees neither.
-- **E-5**: the token (never shown again), the universe (that of the last page read, by its key), « Enregistrer », which asks the site first
-  and says in words what is refused: the token, a missing right, a site out of reach. With a token: the universe it opens, and « Retirer le
-  jeton de cet iPad ».
+- **E-1, the game master's button** (native, at the bottom, centred; AD-table-10): « Table de jeu hors connexion » (`openTable`), on the home of a universe for
+  its game master, when the tool « Séance » is on; and, once a session is on this iPad, on the home of the site, on that of a universe, on a page that is not the site's (sign-in), and
+  over E-2: that is where a table without a network starts. On the other pages it would lie on their own buttons. A child sees none while the iPad holds no session.
+- **E-1, playing** (the game screen of a session): the iPad does not go to sleep, and a plugged screen shows E-4.
+- **E-5**: over E-3, an alert says « Votre connexion au site a expiré » (or « Ce compte n’est pas MJ de cet univers »), that what was played stays on this iPad, and offers
+  « Se connecter » or « Plus tard ». « Se connecter » opens the site in a sheet, which closes by itself once the game master is back; what was refused is then sent.
+  The refusal of the list alone is said once. « Plus tard » changes nothing: the session plays on.
 - **E-2**: one message, one **Retry** button, on the system background. No mockup: it is a plain native
   view with system components; the visual direction is Kanevas' own charter (the app adds no chrome, hence no
   separate charter or design-system component).
@@ -41,9 +42,12 @@
   message, « Cette version de l’app ne contient pas les pages de la table. » (`tableSiteMissing`). Page ended by iPadOS: loaded again
   at the same address. A web link opens in the system browser. The site must be a
   version that has the page `/table`.
-- **E-4**: black while its page loads (under a second in the simulator), then the last view; before any view, the waiting picture of the
-  site. Unplugged then plugged again, or page ended by iPadOS: the last view comes back by itself. Out of E-3 the plugged screen mirrors the iPad, as
-  before. The iPad left for another app: iPadOS takes the screen away after a few seconds, and gives it back at the return.
+- **E-4, from E-3**: black while its page loads (under a second in the simulator), then the last view; before any view, the waiting picture of the
+  site. Unplugged then plugged again, or page ended by iPadOS: the last view comes back by itself. The iPad left for another app: iPadOS takes the screen away after a few seconds, and gives it back at the return.
+- **E-4, from the site** (AD-table-12): the players' screen of the site for the session being played. Black while it loads, on an error, signed out, then tried again every five seconds.
+  A connection lost once drawn: the page of the site keeps its view and says « Reconnexion… ».
+- **Neither playing on the site nor in E-3**: the plugged screen mirrors the iPad, preparation of the game master included.
+- **E-4, both**:
   An animated display plays in its own frame (AD-table-11). A picture this iPad lacks leaves its place empty, never the « ? » of the browser.
 
 ## E-2 detail (kanevas-ios-hors-reseau)

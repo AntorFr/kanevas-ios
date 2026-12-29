@@ -1,14 +1,20 @@
 import XCTest
 
-/// The whole evening against a real Kanevas (AD-table-10): the token, a session brought down and taken away, the site out of
-/// reach, the app killed, what was played sent back, and the lease with it. A page written by the test stands for the site's.
+/// The whole evening against a real Kanevas (AD-table-10), with the account signed in on the site: a session brought down and
+/// taken away, the site out of reach, the app killed, the connection to the site ended, what was played sent back, and the
+/// lease with it. A page written by the test stands for the site's. Then the same session, played on the site with a television
+/// (AD-table-12), on the pages of that Kanevas.
 ///
 /// It needs a Kanevas that has the table; the pinned one may be older, and the test is then skipped. Another build is named by
 /// `KANEVAS_TABLE_WEB` (`docs/tests.md`).
 final class TableSyncTests: XCTestCase {
     private var folder: URL!
     private var stub: StubServer!
+    /// Of the test alone, to prepare the session: the app has none.
     private var token = ""
+    /// Whether this Kanevas gives the pictures to the account of the site (`docs/tests.md`). Without it a session comes down
+    /// without its pictures, and the app says so.
+    private var givesPictures = false
     private let door = "/api/v1/univers/1/outils/table/seance", session = "le-phare-1"
 
     override func setUpWithError() throws {
@@ -29,34 +35,24 @@ final class TableSyncTests: XCTestCase {
     }
 
     func testAnEveningWithoutTheSite() throws {
-        // « Mes jetons d'API », signed in: the token goes in the Keychain.
-        var app = launch("compte/jetons")
+        // The game master signs in on the site, as always.
+        var app = launch("")
         app.signIn(account: "Antor")
         XCTAssertTrue(app.webViews.buttons["Se connecter en tant que Antor"].waitForNonExistence(timeout: 20))
         app.terminate()
-        app = launch("compte/jetons")
-        XCTAssertTrue(app.buttons["tableToken"].waitForExistence(timeout: 30), app.debugDescription)
-        attachScreenshot("sync-tokens-page", of: app)
-        app.buttons["tableToken"].tap()
-        app.secureTextFields["tokenField"].tap()
-        app.secureTextFields["tokenField"].typeText(token)
-        app.textFields["universeField"].tap()
-        app.textFields["universeField"].typeText("1")
-        app.buttons["saveToken"].tap()
-        XCTAssertTrue(app.textFields["universeField"].waitForNonExistence(timeout: 20), app.debugDescription)
-        app.terminate()
 
         // The day before: down, then taken away.
-        app = launch("")
+        app = launch("univers/1")
         XCTAssertTrue(app.buttons["openTable"].waitForExistence(timeout: 30), app.debugDescription)
         attachScreenshot("sync-home", of: app)
         app.buttons["openTable"].tap()
         see("serveur: le-phare-1", in: app)
-        act("descendre", in: app, says: "descendre: null")
-        see("ici: medias 1/1, bail non, partie null", in: app)
+        let media = givesPictures ? "1/1" : "0/1", said = givesPictures ? "null" : "media_absent"
+        act("descendre", in: app, says: "descendre: \(said)")
+        see("ici: medias \(media), bail non, partie null", in: app)
         XCTAssertTrue(try lease() is NSNull)
-        act("emporter", in: app, says: "emporter: null")
-        see("ici: medias 1/1, bail oui, partie 1.le-phare-1.b1", in: app)
+        act("emporter", in: app, says: "emporter: \(said)")
+        see("ici: medias \(media), bail oui, partie 1.le-phare-1.b1", in: app)
         XCTAssertEqual((try lease() as? [String: Any])?["statut"] as? String, "actif")
         act("jouer", in: app, says: "joue: 1")
 
@@ -70,35 +66,68 @@ final class TableSyncTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["unreachableMessage"].waitForExistence(timeout: 30), app.debugDescription)
         app.buttons["openTable"].tap()
         see("serveur: hors_reseau", in: app)
-        see("ici: medias 1/1, bail oui, partie 1.le-phare-1.b1", in: app)
+        see("ici: medias \(media), bail oui, partie 1.le-phare-1.b1", in: app)
         act("jouer", in: app, says: "joue: 4")
 
-        // It is back: sent halfway, played again, brought down again without hiding the game, given back.
+        // It is back, the connection of the account is not: said, nothing lost, and sent once signed in, without asking again.
+        stub.endSessions()
         try stub.start()
+        act("remonter", in: app, says: "remonter: jeton_refuse")
+        let alert = app.alerts["Votre connexion au site a expiré"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), app.debugDescription)
+        attachScreenshot("sync-signed-out", of: app)
+        XCTAssertTrue(try filed().allSatisfy { !$0.hasPrefix("b1.") }, "something went up without an account")
+        alert.buttons["Se connecter"].tap()
+        app.signIn(account: "Antor")
+        XCTAssertTrue(app.navigationBars["Connexion à Kanevas"].waitForNonExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(waitUntil { (try? self.filed().contains("b1.4")) == true }, "not sent once signed in")
+        // The sheet is still closing: a tap made meanwhile does not reach the page.
+        Thread.sleep(forTimeInterval: 2)
+
+        // Sent halfway, played again, brought down again without hiding the game, given back.
         act("remonter", in: app, says: "remonter: null")
         act("jouer", in: app, says: "joue: 5")
-        act("descendre", in: app, says: "descendre: null")
-        see("ici: medias 1/1, bail oui, partie 1.le-phare-1.b1", in: app)
+        act("descendre", in: app, says: "descendre: \(said)")
+        see("ici: medias \(media), bail oui, partie 1.le-phare-1.b1", in: app)
         act("rendre", in: app, says: "rendre: null")
         see("rangees_en seance, avertissements [], dernier_n 5", in: app)
         attachScreenshot("sync-given-back", of: app)
         XCTAssertTrue(try lease() is NSNull)
-        let journal = try ask("GET", "\(door)/seances/\(session)/journal")
-        let filed = String(decoding: try JSONSerialization.data(withJSONObject: journal), as: UTF8.self)
-        for n in 1...5 { XCTAssertEqual(filed.components(separatedBy: "\"b1.\(n)\"").count - 1, 1, "entry \(n) in \(filed)") }
+        let filed = try filed()
+        for n in 1...5 { XCTAssertEqual(filed.filter { $0 == "b1.\(n)" }.count, 1, "entry \(n) in \(filed)") }
         act("retirer", in: app, says: "retire: {\"ok\":true}")
-
-        // The token is nowhere in what the app keeps beside the Keychain.
-        for file in try FileManager.default.subpathsOfDirectory(atPath: folder.path) {
-            let data = FileManager.default.contents(atPath: folder.appendingPathComponent(file).path) ?? Data()
-            XCTAssertNil(data.range(of: Data(token.utf8)), file)
-        }
     }
 
-    private func launch(_ path: String) -> XCUIApplication {
+    /// Online, the usual way to play: the game master's screen of the site on the iPad, the players' on the television.
+    func testTheTelevisionShowsThePlayersScreenOfTheSite() throws {
+        let game = "univers/1/outils/table/seance/\(session)/jeu"
+        var app = launch(game, "-KANEVAS_TABLE_FAKE_SCREEN")
+        app.signIn(account: "Antor")
+        XCTAssertTrue(app.webViews.buttons["Se connecter en tant que Antor"].waitForNonExistence(timeout: 20))
+        app.terminate()
+        app = launch(game, "-KANEVAS_TABLE_FAKE_SCREEN")
+        XCTAssertTrue(app.buttons["fakeScreen"].waitForExistence(timeout: 30))
+        app.buttons["fakeScreen"].tap()
+        let players = app.webViews.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Écran des joueurs'")).firstMatch
+        XCTAssertTrue(players.waitForExistence(timeout: 40), app.debugDescription)
+        XCTAssertTrue(players.staticTexts["Le phare"].waitForExistence(timeout: 20), app.debugDescription)
+        Thread.sleep(forTimeInterval: 3)
+        attachScreenshot("site-players-real", of: app)
+    }
+
+    private func waitUntil(_ holds: @escaping () -> Bool) -> Bool {
+        for _ in 0..<40 {
+            if holds() { return true }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return false
+    }
+
+    private func launch(_ path: String, _ arguments: String...) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-KANEVAS_TABLE_SITE", folder.appendingPathComponent("site").path,
                                 "-KANEVAS_TABLE_BASE", folder.appendingPathComponent("base").path]
+        app.launchArguments += arguments
         app.launch(pointingAt: stub.baseURL.appendingPathComponent(path))
         return app
     }
@@ -116,6 +145,13 @@ final class TableSyncTests: XCTestCase {
     // MARK: The site
 
     private func lease() throws -> Any? { try ask("GET", "\(door)/seances/\(session)")["bail"] }
+
+    /// The entries the site holds.
+    private func filed() throws -> [String] {
+        let journal = try ask("GET", "\(door)/seances/\(session)/journal")
+        let text = String(decoding: try JSONSerialization.data(withJSONObject: journal), as: UTF8.self)
+        return text.components(separatedBy: "\"").filter { $0.hasPrefix("b1.") }
+    }
 
     /// A session with one picture, prepared by the token door, then opened by the GM.
     private func prepareSession() throws {
@@ -140,6 +176,7 @@ final class TableSyncTests: XCTestCase {
         _ = try ask("PUT", place + "/scenarios", ["version_lue": 1, "scenarios": [["fiche": "le-phare"]]])
         _ = try ask("PUT", place + "/scenes", ["version_lue": 2, "scenes": [
             ["cle": "lanterne", "titre": "La lanterne", "fiche": "le-phare", "section": "la-lanterne"]]])
+        givesPictures = try send(URLRequest(url: stub.baseURL.appendingPathComponent("api/univers/1/fichiers/plan-du-phare/contenu"))).0 == 200
         // a token prepares and reads back, it never plays: the opening is the GM's, by the site's own door
         _ = try ask("POST", "/api/univers/1/outils/table/seance/seances/\(session)/commandes", ["geste": "geste-000001", "commandes": [
             ["sorte": "table/socle:ouvrir", "forme": 1, "donnees": [String: Any]()] as [String: Any]]])

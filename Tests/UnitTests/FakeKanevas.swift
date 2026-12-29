@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 @testable import KanevasCore
 
-/// A double of the token door of Kanevas, in memory: one session, its package, its lease, and the entries it was sent. It
+/// A double of the session door of Kanevas, in memory: one account, one session, its package, its lease, and the entries it was sent. It
 /// answers as `baux.ts` and `remontee.ts` of the site do, for what the app reads. A fault is laid on one request.
 final class FakeKanevas {
     enum Fault {
@@ -15,12 +15,16 @@ final class FakeKanevas {
 
     struct Request {
         let line: String
+        let cookies: String?
         let authorization: String?
         let body: [String: Any]
     }
 
     let site = URL(string: "https://kanevas.example")!
-    let token = "kvs_un-secret-bien-garde"
+    /// The session of the site, as its cookie holds it.
+    let secret = "un-secret-bien-garde"
+    /// The account signed in is the game master of the universe, or one of its players.
+    var role = "mj"
     var isDown = false
     /// Laid on the next request whose line contains the text.
     var faults: [(on: String, Fault)] = []
@@ -78,7 +82,7 @@ final class FakeKanevas {
         watch?(line)
         if isDown { return .failure(URLError(.cannotConnectToHost)) }
         if path == "/healthz" { return .success((200, Data("{\"ok\":true}".utf8))) }
-        requests.append(Request(line: line, authorization: request.value(forHTTPHeaderField: "Authorization"),
+        requests.append(Request(line: line, cookies: request.value(forHTTPHeaderField: "Cookie"), authorization: request.value(forHTTPHeaderField: "Authorization"),
                                 body: (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]))
         let fault = faults.firstIndex { line.contains($0.on) }.map { faults.remove(at: $0).1 }
         switch fault {
@@ -88,7 +92,7 @@ final class FakeKanevas {
             _ = serve(line, requests.last!.body)
             return .failure(URLError(.networkConnectionLost))
         case nil:
-            guard requests.last?.authorization == "Bearer \(token)" else { return .success((401, json(["code": "jeton_invalide"]))) }
+            guard requests.last?.cookies == "kanevas_session=\(secret)" else { return .success((401, json(["message": "Non connecté"]))) }
             let (status, data) = serve(line, requests.last!.body)
             return .success((status, data))
         }
@@ -97,8 +101,10 @@ final class FakeKanevas {
     private func json(_ value: Any) -> Data { try! JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]) }
 
     private func serve(_ line: String, _ body: [String: Any]) -> (Int, Data) {
-        let root = "/api/v1/univers/7/outils/table/seance/seances"
+        let root = "/api/univers/7/outils/table/seance/seances"
         switch line {
+        case "GET /api/univers/7", "GET /api/univers/les-confins":
+            return (200, json(["id": 7, "cle": "les-confins", "nom": "Les confins", "role": role]))
         case "GET \(root)", "GET \(root)?curseur=suite": return (200, json(["seances": [], "curseur": NSNull()]))
         case "GET \(root)/le-phare-1": return (200, json(["cle": "le-phare-1", "bail": (leaseIsActive ? lease! as Any : NSNull())]))
         case "GET \(root)/le-phare-1/paquet": return (200, json(package))
@@ -108,7 +114,7 @@ final class FakeKanevas {
             lay(body["appareil"] as? String ?? "", on: fingerprint)
             return (200, json(lease!))
         case "PUT \(root)/le-phare-1/remontee": return (200, json(upload(body)))
-        case let line where line.hasPrefix("GET /api/v1/univers/7/fichiers/"):
+        case let line where line.hasPrefix("GET /api/univers/7/fichiers/"):
             let found = media.first { line.contains(Self.print($0).prefix(6)) && !goneMedia.contains(Self.print($0)) }
             return found.map { (200, $0) } ?? (404, json(["code": "introuvable"]))
         default: return (404, json(["code": "introuvable"]))

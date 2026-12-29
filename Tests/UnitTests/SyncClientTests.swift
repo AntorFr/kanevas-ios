@@ -17,7 +17,9 @@ final class SyncClientTests: XCTestCase {
     private var client: SyncClient!
     private var events: [BridgeMessage] = []
     private var hasNetwork = true
-    private var access: TableAccess?
+    private var jar: [HTTPCookie] = []
+    private var universe: Int64? = 7
+    private var signIns: [SignIn] = []
     private var freeSpace: Int64 = .max
     private var store: TableStore { base.store }
     private let party = "7.le-phare-1.b1"
@@ -27,7 +29,7 @@ final class SyncClientTests: XCTestCase {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("synchro-\(UUID().uuidString)")
         server = FakeKanevas()
         server.media = ["le phare", "la pluie", "la corne de brume"].map { Data($0.utf8) }
-        access = TableAccess(token: server.token, universe: 7, name: "Les confins")
+        jar = [try XCTUnwrap(cookie(server.secret))]
         base = try Base(folder: folder)
         client = newClient()
     }
@@ -35,8 +37,9 @@ final class SyncClientTests: XCTestCase {
     override func tearDown() async throws { try? FileManager.default.removeItem(at: folder) }
 
     private func newClient(device: String = "iPad AB12") -> SyncClient {
-        SyncClient(means: .init(site: server.site, session: server.session(), access: { [unowned self] in access }, device: device,
-                                hasNetwork: { [unowned self] in hasNetwork }, freeSpace: { [unowned self] in freeSpace }),
+        SyncClient(means: .init(site: server.site, session: server.session(), cookies: { [unowned self] in jar }, universe: { [unowned self] in universe },
+                                device: device, hasNetwork: { [unowned self] in hasNetwork }, freeSpace: { [unowned self] in freeSpace },
+                                onRefusal: { [unowned self] in signIns.append($0) }),
                    base: base, send: { [unowned self] in events.append($0) })
     }
 
@@ -307,17 +310,12 @@ final class SyncClientTests: XCTestCase {
 
     // MARK: What is refused at once
 
-    func testAGestureIsRefusedAtOnceWithoutNetworkTokenOrParty() async throws {
+    func testAGestureIsRefusedAtOnceWithoutNetworkOrParty() async throws {
         for name in ["descendre", "emporter", "seances_serveur"] {
             hasNetwork = false
-            var refused = await refusal(of: message(name))
+            let refused = await refusal(of: message(name))
             XCTAssertEqual(refused, .offline, name)
             hasNetwork = true
-            let kept = access
-            access = nil
-            refused = await refusal(of: message(name))
-            XCTAssertEqual(refused, .noToken, name)
-            access = kept
         }
         let unknown = await refusal(of: message("remonter"))
         XCTAssertEqual(unknown, .unknownParty)
@@ -336,7 +334,7 @@ final class SyncClientTests: XCTestCase {
         XCTAssertEqual(page, .object(["reponse": .string("{\"curseur\":null,\"seances\":[]}")]))
         _ = try await ask(BridgeMessage(type: "seances_serveur", fields: ["univers": .integer(7), "curseur": .string("suite")]))
         XCTAssertTrue(server.requests.last?.line.hasSuffix("?curseur=suite") == true)
-        access = TableAccess(token: "kvs_revoque", universe: 7, name: "")
+        jar = []
         let refused = await refusal(of: message("seances_serveur"))
         XCTAssertEqual(refused, .tokenRefused)
         server.isDown = true
@@ -370,31 +368,29 @@ final class SyncClientTests: XCTestCase {
         XCTAssertTrue(events.allSatisfy { $0.fields["suivi"] == events[0].fields["suivi"] })
     }
 
-    // MARK: The token
+    // MARK: The account
 
-    /// It leaves in one header, to the site, and nothing that could be written in a log holds it.
-    func testTheTokenGoesNowhereElse() async throws {
-        let access = try XCTUnwrap(access)
+    /// The session of the site leaves in one header, to the site, and nothing that could be written in a log holds it.
+    func testTheCookiesGoNowhereElse() async throws {
+        let door = SiteDoor(site: server.site, session: server.session(), cookies: { [unowned self] in jar })
         var dumped = ""
-        dump(access, to: &dumped)
-        dump(SiteDoor(site: server.site, access: access, session: server.session()), to: &dumped)
-        for text in ["\(access)", String(reflecting: access), "\([access])", String(describing: Optional(access)), dumped] {
-            XCTAssertFalse(text.contains("secret"), text)
-        }
+        dump(door, to: &dumped)
+        XCTAssertFalse(dumped.contains("secret"), dumped)
         _ = try await run("emporter")
         try play(1)
         server.faults = [("PUT", .status(500, "x"))]
         _ = try await run("remonter")
+        XCTAssertTrue(server.requests.allSatisfy { $0.cookies == "kanevas_session=\(server.secret)" && $0.authorization == nil })
         for event in events { XCTAssertFalse(String(decoding: try event.json(), as: UTF8.self).contains("secret")) }
         XCTAssertFalse(server.requests.contains { $0.line.contains("secret") || "\($0.body)".contains("secret") })
         for file in try FileManager.default.subpathsOfDirectory(atPath: folder.path) {
             let data = FileManager.default.contents(atPath: folder.appendingPathComponent(file).path) ?? Data()
             XCTAssertNil(data.range(of: Data("secret".utf8)), file)
         }
-        // A package that names a medium elsewhere does not get the token sent there.
-        let door = SiteDoor(site: server.site, access: access, session: server.session())
+        // A package that names a medium elsewhere does not get the cookies sent there.
         let sent = server.requests.count
-        for address in ["https://ailleurs.example/api/v1/x", "//ailleurs.example/api/v1/x", "/api/univers/7", "/api/v1/../x", "api/v1/x"] {
+        for address in ["https://ailleurs.example/api/univers/x", "//ailleurs.example/api/univers/x", "/api/v1/univers/7", "/api/compte",
+                        "/api/univers/../x", "api/univers/x"] {
             do {
                 _ = try await door.call(address)
                 XCTFail("asked: \(address)")
@@ -403,20 +399,98 @@ final class SyncClientTests: XCTestCase {
         XCTAssertEqual(server.requests.count, sent)
     }
 
-    func testATokenIsKeptOnlyOnceTheSiteTookIt() async throws {
-        for (token, universe, fault, words) in [
-            ("kvs_faux", "7", nil, "refuse ce jeton"), (server.token, "7", nil, "autre chose"),
-            (server.token, "7", ("GET", FakeKanevas.Fault.unreachable), "ne répond pas"),
-        ] as [(String, String, (String, FakeKanevas.Fault)?, String)] {
-            server.faults = fault.map { [(on: $0.0, $0.1)] } ?? [("univers/7", .status(token == server.token ? 200 : 401, "x"))]
-            do {
-                _ = try await TokenCheck.access(token: token, universe: universe, site: server.site, session: server.session())
-                XCTFail("taken: \(words)")
-            } catch { XCTAssertTrue((error as? TokenCheck.Refusal)?.message.contains(words) == true, "\(error)") }
-        }
+    /// The session of the site ended while the game was played: nothing is lost, it is said, and signing in sends it all.
+    func testASessionThatEndedLosesNothingAndTheSendingGoesOnOnceSignedIn() async throws {
+        _ = try await run("emporter")
+        try play(3)
+        let kept = jar
+        jar = []
+        let last = try await run("remonter", end: true)
+        XCTAssertEqual(last["refus"], .string("jeton_refuse"))
+        XCTAssertEqual(signIns, [SignIn(universe: 7, isSignedOut: true, isUpload: true)])
+        XCTAssertEqual(try store.party(party).lease, .active, "the game stays open")
+        XCTAssertEqual(try store.party(party).toUpload, 3)
+        XCTAssertTrue(server.filed.isEmpty)
+        XCTAssertNoThrow(try play(1, from: 4))
+        var isBack = await client.isBack(in: 7)
+        XCTAssertFalse(isBack)
+
+        jar = kept
+        isBack = await client.isBack(in: 7)
+        XCTAssertTrue(isBack)
+        events = []
+        client.signedIn()
+        let sent = await ended()
+        XCTAssertEqual(events.first?.type, "reprise", "the page reads the site again")
+        XCTAssertEqual(sent["refus"], .null)
+        XCTAssertEqual(server.filed.count, 4)
+        XCTAssertEqual(try store.party(party).lease, .returned)
+        // Done once: signing in again sends nothing more.
+        let requests = server.requests.count
+        client.signedIn()
+        try await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertEqual(server.requests.count, requests)
+    }
+
+    func testAnAccountThatIsNotTheGameMastersIsSaid() async throws {
+        server.role = "joueur"
+        server.faults = [("/paquet", .status(403, "interdit"))]
+        let last = try await run("descendre")
+        XCTAssertEqual(last["refus"], .string("jeton_refuse"))
+        XCTAssertEqual(signIns, [SignIn(universe: 7, isSignedOut: false, isUpload: false)])
+        let isBack = await client.isBack(in: 7)
+        XCTAssertFalse(isBack)
+        // The game master's account, and a session that left the site: signing in would bring nothing.
+        server.role = "mj"
+        server.faults = [("/paquet", .status(404, "introuvable"))]
+        _ = try await run("descendre")
+        XCTAssertEqual(signIns.count, 1)
+    }
+
+    /// The page reads the list each time it comes back: the game master who only wants to play is told once.
+    func testAListRefusedIsSaidOnce() async throws {
+        jar = []
+        for _ in 1...3 { _ = await refusal(of: message("seances_serveur")) }
+        XCTAssertEqual(signIns, [SignIn(universe: 7, isSignedOut: true, isUpload: false)])
+    }
+
+    func testTheUniverseIsTheOneOfTheSiteElseOfTheLastSession() async throws {
+        universe = nil
+        var state = await client.state()
+        XCTAssertEqual([state["univers"], state["jeton"]], [.null, .bool(false)])
+        _ = try await run("descendre")
+        state = await client.state()
+        XCTAssertEqual([state["univers"], state["jeton"]], [.integer(7), .bool(true)])
+        universe = 9
+        state = await client.state()
+        XCTAssertEqual(state["univers"], .integer(9))
+    }
+
+    func testOnlyTheGameMasterOfAUniverseWithTheToolMayTakeItAway() async throws {
+        let door = SiteDoor(site: server.site, session: server.session(), cookies: { [unowned self] in jar })
+        func ask() async -> Standing { await Standing.ask(door, universe: "les-confins") }
+        var said = await ask()
+        XCTAssertEqual(said, .master(universe: 7))
+        server.faults = [("/seances", .status(404, "outil_inactif"))]
+        said = await ask()
+        XCTAssertEqual(said, .other)
+        server.role = "joueur"
+        said = await ask()
+        XCTAssertEqual(said, .other)
+        server.isDown = true
+        said = await ask()
+        XCTAssertEqual(said, .unknown)
+        server.isDown = false
+        jar = []
+        said = await ask()
+        XCTAssertEqual(said, .signedOut)
     }
 
     // MARK: Helpers
+
+    private func cookie(_ value: String) -> HTTPCookie? {
+        HTTPCookie(properties: [.name: "kanevas_session", .value: value, .domain: "kanevas.example", .path: "/", .secure: "TRUE"])
+    }
 
     private func message(_ name: String, end: Bool = false) -> BridgeMessage {
         switch name {

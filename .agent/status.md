@@ -1,6 +1,6 @@
 # Status — kanevas-ios
 
-> MàJ : 2026-12-28
+> MàJ : 2026-12-29
 
 ## État
 
@@ -51,9 +51,16 @@ séance jouée se retire de l'iPad (`supprimer_paquet`) une fois tout remonté e
 Affichages animés et tenue (branche `table/I6`, en local) : manifeste d'un affichage refusé à l'écran des joueurs, image absente jamais dessinée en
 « ? » sur la télé (`PlayersPage.hidesMissingPictures`), veille empêchée en mode table et prouvée par un test (`-KANEVAS_SHOW_SLEEP`, Debug).
 
+En ligne par défaut, hors connexion par choix (branche `propre/table`, en local, 2026-12-29) : plus de jeton ni de saisie (`Token` retiré, l'ancien jeton effacé du
+trousseau au lancement). La synchronisation passe par la porte du site avec les cookies de la vue web (`SiteDoor`, `SiteCookies`, `Standing`) ; connexion expirée
+dite et reprise depuis la table (`SignIn`, `SignInSheet`). Bouton « Table de jeu hors connexion » pour un MJ, ou dès qu'une séance est sur l'iPad. Sur le site, l'écran de
+jeu d'une séance met l'écran des joueurs sur la télé (`SessionAddress`, `SitePlayersPage`), noir dans tous les autres cas. AD-table-10 et 12.
+
 ## Reste
 
-- Mode table, **sur le vrai iPad** : le son, la télé (câble, AirPlay), le trousseau, l'écran qui reste allumé, une vraie séance descendue et remontée.
+- **Attend Kanevas** : `GET /api/univers/:id/fichiers/:ref/contenu` (octets d'un fichier par sa clé, porte du site). Sans elle, une séance s'emporte sans ses images ni ses
+  affichages animés (`media_absent`). Ne pas installer cette app pour jouer hors connexion avant.
+- Mode table, **sur le vrai iPad** : le son, la télé (câble, AirPlay, en mode site aussi, et la recopie en quittant l'écran de jeu), l'écran qui reste allumé, une vraie séance descendue et remontée.
 - Quand `table/A1b` sera fusionnée côté site : reprendre la copie des exemples du pont (`reponses/lire-paquet.json` y gagne `portraits`).
 
 - Essai d'écran intermittent `TableEntryTests` (branche `propre/table`) : juste après un chargement, la vue web pouvait donner la place de ses éléments sans la marge haute (32 points trop haut), le toucher tombait à côté du lien. L'essai attend le titre de la page à sa place avant de toucher.

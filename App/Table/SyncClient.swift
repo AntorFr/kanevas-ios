@@ -6,8 +6,17 @@ protocol TableBase: AnyObject {
     func use<Result>(_ work: @escaping (TableStore) throws -> Result) async throws -> Result
 }
 
+/// Why the game master has to sign in before the table speaks to the site again.
+struct SignIn: Equatable {
+    let universe: Int64
+    /// Nobody is signed in; otherwise the account is not the game master's.
+    let isSignedOut: Bool
+    /// What was played was on its way.
+    let isUpload: Bool
+}
+
 /// Brings a session down, takes its lease, sends back what was played (AD-table-10). The page asks and is told the steps by the
-/// event `progression`; it never sees the server nor the token. Nothing here reads a game: packages, entries and states pass
+/// event `progression`; it never sees the server nor the cookies. Nothing here reads a game: packages, entries and states pass
 /// as the texts they are.
 ///
 /// Whatever stops a gesture, asking for it again goes on from there: what came down is kept, an entry is sent until the server
@@ -18,8 +27,10 @@ final class SyncClient {
     struct Means {
         let site: URL
         var session = SiteDoor.newSession()
-        /// The token, read at each gesture: it may change while the table is open.
-        let access: () -> TableAccess?
+        /// The session of the account signed in on the site, read at each request.
+        let cookies: SiteDoor.Cookies
+        /// The universe whose sessions the list offers, if the game master opened the table from one.
+        let universe: () -> Int64?
         /// The name of this device, the one its leases carry. No other device may have it.
         let device: String
         /// Whether the device has any network at all; the site is asked next.
@@ -30,6 +41,8 @@ final class SyncClient {
             (try? FileManager.default.temporaryDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
                 .volumeAvailableCapacityForImportantUsage
         }
+        /// Told when the site refused the account: it is signed out, or is not the game master's.
+        var onRefusal: (SignIn) -> Void = { _ in }
     }
 
     typealias Reply = (Result<JSONValue, BridgeRefusal>) -> Void
@@ -38,6 +51,9 @@ final class SyncClient {
     private let base: TableBase
     private let send: (BridgeMessage) -> Void
     private var running: Task<Void, Never>?
+    /// The gesture the site refused for want of the right account, to do again once it is there.
+    private var refused: SyncOrder?
+    private var saidOfList = false
     /// The site did not answer, and when it was asked: the page asks often, and waiting each time would hold its screens.
     private var silentSince: Date?
 
@@ -55,10 +71,32 @@ final class SyncClient {
 
     /// The part of `etat` that speaks of the server.
     func state() async -> [String: JSONValue] {
-        let access = means.access()
-        return ["reseau": .bool(await reachesSite()), "jeton": .bool(access != nil),
-                "univers": access.map { .integer($0.universe) } ?? .null]
+        let universe = await universe()
+        return ["reseau": .bool(await reachesSite()), "jeton": .bool(universe != nil), "univers": universe.map(JSONValue.integer) ?? .null]
     }
+
+    /// The one the table was opened from; else the one of the last session brought down.
+    private func universe() async -> Int64? {
+        if let universe = means.universe() { return universe }
+        return try? await base.use { try $0.sessions().first?.universe }
+    }
+
+    /// Whether the account signed in now is the one the refused gesture needs.
+    func isBack(in universe: Int64) async -> Bool {
+        await Standing.ask(door, universe: String(universe)) == .master(universe: universe)
+    }
+
+    /// The right account is back: what was refused is done again, and the page reads the list of the site again.
+    func signedIn() {
+        let order = refused
+        refused = nil
+        saidOfList = false
+        send(BridgeMessage(type: "reprise"))
+        guard let order else { return }
+        Task { _ = try? await answer(order) }
+    }
+
+    private var door: SiteDoor { SiteDoor(site: means.site, session: means.session, cookies: means.cookies) }
 
     /// Answers a message of `SyncOrder.messageTypes`, once.
     nonisolated func take(_ message: BridgeMessage, _ reply: @escaping Reply) {
@@ -79,20 +117,24 @@ final class SyncClient {
     private func answer(_ order: SyncOrder) async throws -> JSONValue {
         if case .upload(let party, _) = order { _ = try await base.use { try $0.party(party) } }
         guard means.hasNetwork() else { throw BridgeRefusal.offline }
-        guard let access = means.access() else { throw BridgeRefusal.noToken }
-        let door = SiteDoor(site: means.site, access: access, session: means.session)
+        let door = door
         switch order {
         case .serverSessions(let universe, let cursor):
-            let page = try await door.call(Self.sessions(universe), query: cursor.map { [URLQueryItem(name: "curseur", value: $0)] } ?? [])
-            return .object(["reponse": .string(String(decoding: page, as: UTF8.self))])
+            do {
+                let page = try await door.call(Self.sessions(universe), query: cursor.map { [URLQueryItem(name: "curseur", value: $0)] } ?? [])
+                return .object(["reponse": .string(String(decoding: page, as: UTF8.self))])
+            } catch {
+                await tell(error, about: order, universe)
+                throw error
+            }
         case .download(let universe, let session):
-            return try begin(.init(name: "descendre", step: .package)) { try await self.download(universe, session, door, $0) }
+            return try begin(order, .init(name: "descendre", step: .package)) { try await self.download(universe, session, door, $0) }
         case .takeAway(let universe, let session, let modules):
-            return try begin(.init(name: "emporter", step: .package)) {
+            return try begin(order, .init(name: "emporter", step: .package)) {
                 try await self.takeAway(universe, session, modules, door, $0)
             }
         case .upload(let party, let end):
-            return try begin(.init(name: "remonter", step: .sending)) { try await self.upload(party, end: end, door, $0) }
+            return try begin(order, .init(name: "remonter", step: .sending)) { try await self.upload(party, end: end, door, $0) }
         }
     }
 
@@ -128,8 +170,9 @@ final class SyncClient {
     }
 
     /// Accepts a gesture, which then runs by itself. One at a time. `work` returns what the server answered last.
-    private func begin(_ gesture: Gesture, _ work: @escaping (Gesture) async throws -> String?) throws -> JSONValue {
+    private func begin(_ order: SyncOrder, _ gesture: Gesture, _ work: @escaping (Gesture) async throws -> String?) throws -> JSONValue {
         guard running == nil else { throw BridgeRefusal.busy }
+        refused = nil
         let giveBack = means.holdAwake()
         running = Task {
             // The page reads the name of the gesture before its first event.
@@ -141,12 +184,39 @@ final class SyncClient {
                 last = gesture.event(answer: try await work(gesture), ended: true)
             } catch {
                 last = gesture.event(refusal: Self.code(of: error, in: gesture.name), ended: true)
+                if let universe = try? await universe(of: order) { await tell(error, about: order, universe) }
             }
             running = nil
             giveBack()
             send(last)
         }
         return .object(["suivi": .string(gesture.follow)])
+    }
+
+    /// A refusal for want of the right account is the app's to say: the page has no way to sign in.
+    private func tell(_ error: Error, about order: SyncOrder, _ universe: Int64) async {
+        guard let refusal = error as? SyncRefusal, refusal.code == BridgeRefusal.tokenRefused.rawValue else { return }
+        if !refusal.isSignedOut {
+            // A session gone from the site answers as one out of reach: signing in again would bring nothing.
+            guard await Standing.ask(door, universe: String(universe)) == .other else { return }
+        }
+        var isUpload = false
+        if case .upload = order { isUpload = true }
+        if case .serverSessions = order {
+            // The page reads the list at every return: said once, the game master may want to play and nothing else.
+            guard !saidOfList else { return }
+            saidOfList = true
+        } else {
+            refused = order
+        }
+        means.onRefusal(SignIn(universe: universe, isSignedOut: refusal.isSignedOut, isUpload: isUpload))
+    }
+
+    private func universe(of order: SyncOrder) async throws -> Int64 {
+        switch order {
+        case .serverSessions(let universe, _), .download(let universe, _), .takeAway(let universe, _, _): return universe
+        case .upload(let party, _): return try await base.use { try $0.party(party).universe }
+        }
     }
 
     private func say(_ gesture: Gesture, step: Step? = nil, done: Int64 = 0, total: Int64 = 0) {
@@ -278,7 +348,7 @@ final class SyncClient {
         for medium in wanted {
             do {
                 let before = done
-                let file = try await door.download(medium.address) { received in
+                let file = try await door.download(SiteDoor.address(ofMedium: medium.address)) { received in
                     Task { @MainActor in
                         guard gesture.step == .media, before + received > gesture.done else { return }
                         self.say(gesture, done: before + min(received, Int64(medium.size)), total: total)
@@ -349,6 +419,6 @@ final class SyncClient {
 
     // MARK: Addresses
 
-    private static func sessions(_ universe: Int64) -> String { "/api/v1/univers/\(universe)/outils/table/seance/seances" }
+    private static func sessions(_ universe: Int64) -> String { "/api/univers/\(universe)/outils/table/seance/seances" }
     private static func session(_ universe: Int64, _ key: String) -> String { sessions(universe) + "/" + key }
 }

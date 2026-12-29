@@ -8,9 +8,16 @@ struct TableView: View {
     var onMessage: BridgeGate.Receiver = BridgeGate.takesNothing
     /// Goes back to the site; nil when the app was opened on the table.
     var onLeave: (() -> Void)?
-    @StateObject private var mode = TableMode()
+    @StateObject private var mode: TableMode
+    @State private var signsIn = false
     /// The list of the sessions is shown: the one screen of the table the app draws a button on.
     @State private var isHome = false
+
+    /// - Parameter universe: the one the table was opened from, if any.
+    init(universe: Int64? = nil, onLeave: (() -> Void)? = nil) {
+        self.onLeave = onLeave
+        _mode = StateObject(wrappedValue: TableMode(universe: universe))
+    }
 
     var body: some View {
         if let site = EmbeddedSite.folder() {
@@ -26,6 +33,16 @@ struct TableView: View {
                         Button(action: onLeave) { Label("Retour au site", systemImage: "chevron.backward") }
                             .modifier(TableButtonStyle())
                             .accessibilityIdentifier("leaveTable")
+                    }
+                }
+                .alert(mode.signIn?.title ?? "", isPresented: Binding(get: { mode.signIn != nil && !signsIn }, set: { _ in }),
+                       presenting: mode.signIn) { _ in
+                    Button("Se connecter") { signsIn = true }
+                    Button("Plus tard", role: .cancel) { mode.signIn = nil }
+                } message: { Text($0.words) }
+                .sheet(isPresented: $signsIn, onDismiss: { mode.signIn = nil }) {
+                    if let address = mode.address, let signIn = mode.signIn {
+                        SignInSheet(site: address, isBack: { await mode.isBack(for: signIn) }, done: mode.signedIn)
                     }
                 }
                 #if DEBUG
@@ -98,6 +115,13 @@ enum TableLaunch {
     static func media(_ print: String) -> URL? { nil }
     static var baseFolder: URL { ownFolder }
     #endif
+
+    /// Whether a session is on the device. Asked by the site's screen, while no table is open. A base that does not open may hold
+    /// what was played: the table is where it says so.
+    static func holdsSession() -> Bool {
+        guard FileManager.default.fileExists(atPath: baseFolder.appendingPathComponent("table.sqlite").path) else { return false }
+        return (try? TableStore(folder: baseFolder).sessions().isEmpty) != true
+    }
 
     private static var ownFolder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

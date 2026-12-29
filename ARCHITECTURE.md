@@ -10,7 +10,7 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   web content in `SFSafariViewController` (no control over navigation or error state, cookies not shared with the app).
   Holds for the site mode; the table mode has its own view (AD-table-1).
 - **AD-2 — No native OIDC.** The site mode lives on Kanevas' session cookie (Kanevas AD-9: Authelia says who). Kanevas has since
-  opened a token door (`/api/v1`): it is meant for the native synchronisation of the table mode, never for a page (AD-table-6). A native
+  opened a token door (`/api/v1`): the app does not use it, the table mode included (AD-table-10). A native
   AppAuth flow would need a Kanevas change (out of scope). Reversed if Monsieur wants a native flow: then a feature on `AntorFr/kanevas`.
 - **AD-3 — Navigation policy.** `WKNavigationDelegate` allows hosts of Kanevas and of its Authelia issuer (both configured); any
   other host opens in the system browser (B-5). `window.open`/`target=_blank` to allowed hosts load in the same view.
@@ -114,7 +114,7 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   messages of the synchronisation (AD-table-10); the others answer `non_pris_en_charge`. The app speaks to the page through `window.__kanevas.recevoir(event)`
   (`PageEvents`); an event no page hears is lost, the page asks for the state when it opens.
 - **AD-table-6 — The table's page never speaks to a server.** A content rule list blocks http(s) and ws(s) in its view, and it is given no
-  token. Synchronising is native code, with a token kept in the Keychain (AD-table-10). If the rules cannot be installed the pages load
+  cookie. Synchronising is native code, with the session of the account signed in on the site (AD-table-10). If the rules cannot be installed the pages load
   all the same: a game must not stop for a second line of defence. Links to the web open in the system browser; a new window is
   never opened, it would replace the game master's page.
 - **AD-table-7 — The table's sound is native, and only carries out orders.** The page's own audio is interrupted as soon as the app
@@ -155,12 +155,13 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   in a world the page does not see, hides an image that failed and shows it again if it loads. The « ? » of WebKit has no place on a
   television; the game master's page keeps it, where it says that something is missing. Rejected: an empty picture served in place of
   the 404 (the page could no longer tell). From iPadOS 27 the scene comes only to an app that registers a scene accessory: `ExternalScreenRequest`,
-  in the table's view and nowhere else. Before, it always comes, and gets no window outside the table mode: in both cases the site mode is mirrored
-  as it was. `UIApplicationSupportsMultipleScenes` is true for that second scene (the simulator does without, Apple's text says that UIKit then
+  in the table's view, and on the site in the pages of the sessions (AD-table-12). Before, it always comes. Without a window of the app the system mirrors
+  the iPad, which is what the rest of the site does. `UIApplicationSupportsMultipleScenes` is true for that second scene (the simulator does without, Apple's text says that UIKit then
   never creates more than one), and the app delegate closes a second window on the iPad: two tables would write in one
   base. Rejected: the view of the game master mirrored (everything secret is on it); the players' view given the package (one mistake of a screen would show it).
-- **AD-table-10 — A session comes down and goes back by native code, with a token of the game master's.** `SyncClient` carries out
-  `seances_serveur`, `descendre`, `emporter` and `remonter` through the token door of Kanevas (`SiteDoor`, `/api/v1`), one gesture at a time, and
+- **AD-table-10 — A session comes down and goes back by native code, with the account signed in on the site.** Playing online is the rule, playing
+  without a connection a choice: « Table de jeu hors connexion ». `SyncClient` carries out
+  `seances_serveur`, `descendre`, `emporter` and `remonter` through the site's own door (`SiteDoor`, `/api/univers`), one gesture at a time, and
   tells its steps by the event `progression`. It reads no game: packages, entries and states pass as the texts they are.
   **Whatever stops a gesture, asking for it again goes on from there.** Down: the package first, then the media that are missing, each taken
   in only with its print; one the server lost does not stop the others. The lease: the package it is asked on is noted in the base before
@@ -168,16 +169,20 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   meanwhile is taken once more, then the refusal is said. A session already held here keeps its copy: `descendre` completes its media,
   `emporter` answers its lease. Up: the entries the server has not acknowledged, by slices of 4 MiB of texts, again until it has them; it knows
   the ones it holds. Giving back locks the party **before** the last slice leaves, and unlocks it only when the server certainly did not get it:
-  a doubt keeps it locked, or something could be played that no lease covers. **The token** (`TokenStore`) is in the Keychain, on this device only, one
-  per site; it leaves in one header, to the site it was given for, under `/api/v1/`, never through a redirection; no page sees it, and what prints a
-  `TableAccess` says there is one, not its value. It needs « Lecture + écriture », « Contenu » (the pictures and the sounds) and « Séance »;
-  the last two are checked before it is kept. A lease carries the device's name: every iPad is called « iPad », so four characters
-  drawn once follow it. **The way in** (`TableEntry`): « Table de jeu », at the bottom of the home of the site and of a universe, and over E-2, only
-  when a token is there; « Jeton de la table » on « Mes jetons d'API » and nowhere else. Known limits: an app deleted and installed again has
+  a doubt keeps it locked, or something could be played that no lease covers.
+  **The account**: no token, nothing to set up. The cookies are read in the web view's store at each request and never kept: only those of the very host of
+  Kanevas (`SiteCookies`), not those of a parent domain, which open more than Kanevas. They leave in one header, under `/api/univers/`, never through a
+  redirection; no page, no log and no file sees them. A package names its media by their address on the token door: `SiteDoor` asks for them at the same path
+  of the site's door. **The session of the site ended** (401), or another account is signed in: nothing changes on the iPad, a party whose
+  end was refused stays open; the app says it (`SignIn`), shows the site in a sheet, and once the game master is back does the refused gesture again by
+  itself and sends `reprise` to the page. The words of the bridge are older (`jeton_refuse`, `jeton`): kept, the embedded pages read them.
+  A lease carries the device's name: every iPad is called « iPad », so four characters drawn once follow it.
+  **The way in** (`TableEntry`): on the home of a universe when the account is its game master and its tool « Séance » is on (`Standing`, asked to the
+  site); and, once a session is on the iPad, on the home of the site and of a universe and over E-2, without asking anybody. The universe the table offers is the one it was
+  opened from, else that of the last session brought down. Known limits: an app deleted and installed again has
   lost its lease and what was not sent back, and the game master breaks the lease on the site (the server does not say which package a lease is
-  on); a token without the right to write is found out at `emporter`. In the simulator the app is signed ad hoc, without which it has
-  no Keychain; a device build is unchanged (AD-7). Rejected: the page synchronising by itself (AD-2, AD-table-6); a session cookie
-  (it is the child's account on this iPad); a lease given back by hand (`DELETE`): the last slice does it.
+  on). Rejected: a token of the game master's in the Keychain, as the first version did (a thing to make, to paste and to renew, for an account already signed in; a token
+  left by that version is erased at launch, `FormerToken`); the page synchronising by itself (AD-table-6); a lease given back by hand (`DELETE`): the last slice does it.
 - **AD-table-11 — An animated display is read in its archive, in a frame that reaches nothing.** `/_app/artefacts/<name>/<path>` is one file of
   the ZIP the package lists (`DisplayArchive`, nothing unpacked on the disk: a path leads nowhere); an address that ends at the display opens
   the page of its manifest. The name is the archive's print for the game master, the key of the display for the players, who get only that of the last view.
@@ -186,6 +191,15 @@ Image of the build pod: `sdlc-runner-ios`; `xcodebuild` is the bench shim (skill
   Two things follow the site (Kanevas AD-seance-5): `manifeste.json` answers 404 to the players, because it names the fields reserved to
   the game master and may hold their first values; what a system slips into an archive (`__MACOSX`, `.DS_Store`…) is not a file of the
   display. An absent file is a 404 without a word: a frame would write it on the television.
+- **AD-table-12 — Online, the television shows the players' screen of the site.** While the page of the site is the game screen of a session
+  (`…/outils/table/seance/<session>/jeu`, `SessionAddress`), the plugged screen gets a window whose page (`SitePlayersPage`) is the address the site gives the
+  players' screen, `…/affichage`: same account, by the same store of cookies, no bridge, no touch, no sound. The site decides what that page may tell; the app only
+  guards what surrounds it. **Black is the rule, the drawing the exception**: a native cover is taken off only once the drawing of the players is in the page, and
+  a style sheet of the app hides the body of any page without it. The page stays on its one address: a redirection (the sign-in), an answer other than 200, a failure
+  or a page that never draws means black, and another try five seconds later. `WebViewModel.play` tells the change of address at once, before SwiftUI. Elsewhere on the site no window: the iPad is
+  mirrored, so **leaving the game screen shows the game master's page on the television**. The scene is asked for as soon as the page is in the sessions, so
+  that it is there when the game opens. The iPad does not go to sleep while it plays. An open table keeps the screen (AD-table-9). Rejected: mirroring the game screen
+  (everything secret is on it); the page of AD-table-9 fed by the site (it would take a second engine).
 - **AD-7 — Distribution.** Sideload, free Apple ID; no signing secret in the repository or the chain. The bench builds for the simulator only.
 - **AD-8 — Deployment.** None on the cluster: the app consumes deployed Kanevas. Nothing goes to `k8s-home-lab`.
 
@@ -196,5 +210,7 @@ Only the HTTPS base URL is loaded: App Transport Security stays at its default i
 No JavaScript bridge is exposed to the site's view, which loads remote pages. The table's view has one, reserved to the main frame of the embedded pages (AD-table-5), and no network (AD-table-6). The players' view has the
 embedded pages, the media and the animated displays of the last view, and nothing else (AD-table-9, AD-table-11).
 
-The game master's token is in the Keychain, this device only. It is in no log, no file, no page, no message of the bridge, and goes to no other address than
-its site's `/api/v1/` (AD-table-10). Whoever holds the unlocked iPad can open the table: the button asks for no code.
+On the television, the site's players' page has no bridge either, and is covered with black whenever it is anything else (AD-table-12).
+
+The app keeps no credential of its own: the session cookies stay in the web view's store. The synchronisation reads them there, sends them to the site's `/api/univers/` and
+nowhere else, and they are in no log, no file, no page, no message of the bridge (AD-table-10). Whoever holds the unlocked iPad can open the table: the button asks for no code.
