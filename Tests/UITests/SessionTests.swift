@@ -41,10 +41,28 @@ final class SessionTests: XCTestCase {
         target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
+    /// The maps are in the universe menu, which the universe's name opens in the top bar. The overview has a « Cartes »
+    /// of its own (a tag of the preparation), so the entry is looked for inside the menu.
+    private func openUniverseMenu(_ app: XCUIApplication) {
+        // the button that opens the menu reaches XCUITest as a plain element: the top bar comes before the title, and the
+        // overview must be there, or the card of the universe list, which has the same name, would answer
+        XCTAssertTrue(element(app, "Vue d’ensemble").waitForExistence(timeout: 30), "the overview is not shown")
+        let name = element(app, "Lame d'Ébène")
+        let ready = name.waitForExistence(timeout: 30)
+        if !ready { attachScreenshot("menu-button-missing", of: app) }
+        XCTAssertTrue(ready, "the universe's name is not in the top bar")
+        name.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let maps = app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH %@", "Cartes ")).firstMatch
+        let shown = maps.waitForExistence(timeout: 30)
+        if !shown { attachScreenshot("menu-without-maps", of: app) }
+        XCTAssertTrue(shown, "« Cartes » not in the universe menu")
+        maps.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
     /// From the universe list to the map, through the page's own links (the app draws no navigation, E-1).
     private func openMap(_ app: XCUIApplication) {
         tap(app, "Lame d'Ébène")
-        tap(app, "Cartes")
+        openUniverseMenu(app)
         tap(app, "Carte de la côte")
         let shown = element(app, "Maître Aldric").waitForExistence(timeout: 30)
         if !shown { attachScreenshot("map-not-shown", of: app) }
@@ -75,9 +93,9 @@ final class SessionTests: XCTestCase {
         expectLanding(app)
         openMap(app)
 
-        // selecting the node shows its panel on the map; the sheet itself opens from « Ouvrir la fiche »
+        // selecting the node shows its bar at the foot of the map; the sheet itself opens from « Fiche »
         tap(app, "Maître Aldric")
-        tap(app, "Ouvrir la fiche")
+        tap(app, "Fiche")
         let lore = element(app, "Apparence").waitForExistence(timeout: 30)
         if !lore { attachScreenshot("sheet-not-shown", of: app) }
         XCTAssertTrue(lore, "sheet lore not shown")

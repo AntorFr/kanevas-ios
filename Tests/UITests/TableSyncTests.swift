@@ -117,7 +117,7 @@ final class TableSyncTests: XCTestCase {
 
     private func lease() throws -> Any? { try ask("GET", "\(door)/seances/\(session)")["bail"] }
 
-    /// A session with one picture, opened, by the token door itself.
+    /// A session with one picture, prepared by the token door, then opened by the GM.
     private func prepareSession() throws {
         _ = try ask("PUT", "/api/univers/1/outils/table/seance/activation", ["active": true])
         let made = try ask("POST", "/api/compte/jetons", [
@@ -140,7 +140,8 @@ final class TableSyncTests: XCTestCase {
         _ = try ask("PUT", place + "/scenarios", ["version_lue": 1, "scenarios": [["fiche": "le-phare"]]])
         _ = try ask("PUT", place + "/scenes", ["version_lue": 2, "scenes": [
             ["cle": "lanterne", "titre": "La lanterne", "fiche": "le-phare", "section": "la-lanterne"]]])
-        _ = try ask("POST", place + "/commandes", ["geste": "geste-000001", "commandes": [
+        // a token prepares and reads back, it never plays: the opening is the GM's, by the site's own door
+        _ = try ask("POST", "/api/univers/1/outils/table/seance/seances/\(session)/commandes", ["geste": "geste-000001", "commandes": [
             ["sorte": "table/socle:ouvrir", "forme": 1, "donnees": [String: Any]()] as [String: Any]]])
     }
 
