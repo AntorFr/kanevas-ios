@@ -1,0 +1,125 @@
+{
+  "arguments" : [
+    "-ESSAI_CHEMIN",
+    "\/table\/seance\/demo?seul=p7_temps",
+    "-ESSAI_SANS_INCRUSTE",
+    "YES"
+  ],
+  "evenements" : [
+    {
+      "evenement" : "premier_plan",
+      "heure" : 1798406735002.6631,
+      "ms" : 2151
+    },
+    {
+      "chemin" : "\/table\/seance\/demo?seul=p7_temps",
+      "evenement" : "chargement_demande",
+      "heure" : 1798406737696.6299,
+      "ms" : 4845
+    },
+    {
+      "evenement" : "active",
+      "heure" : 1798406738441.4929,
+      "ms" : 5590
+    },
+    {
+      "depuis_demande_ms" : 2443,
+      "evenement" : "page_engagee",
+      "heure" : 1798406740140.0107,
+      "ms" : 7288
+    },
+    {
+      "depuis_demande_ms" : 2572,
+      "evenement" : "page_finie",
+      "heure" : 1798406740268.6072,
+      "ms" : 7417
+    },
+    {
+      "evenement" : "fin",
+      "heure" : 1798406740505.7102,
+      "ms" : 7654
+    }
+  ],
+  "lancement" : 8,
+  "natif" : {
+    "accessoire_enregistre" : true,
+    "modele" : "iPad",
+    "os" : "27.3",
+    "regle_sans_reseau" : true
+  },
+  "page" : {
+    "p7_temps" : {
+      "_duree_ms" : 45,
+      "memoire" : {
+        "echo" : "fin",
+        "ok" : true
+      },
+      "premier_affichage" : {
+        "charge_ms" : 309,
+        "dom_pret_ms" : 309,
+        "module_principal_ms" : 314,
+        "natif_au_premier_message_ms" : 7546,
+        "ok" : true,
+        "peintures" : {
+
+        },
+        "plus_lentes" : [
+
+        ],
+        "reponse_ms" : 0,
+        "ressources" : 0
+      }
+    }
+  },
+  "requetes" : [
+    {
+      "chemin" : "\/table\/seance\/demo",
+      "methode" : "GET",
+      "octets" : 721,
+      "plage" : null,
+      "requete" : "seul=p7_temps",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/styles\/essai.css",
+      "methode" : "GET",
+      "octets" : 1020,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/images\/pion.svg",
+      "methode" : "GET",
+      "octets" : 194,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/essai.js",
+      "methode" : "GET",
+      "octets" : 3396,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/outils.js",
+      "methode" : "GET",
+      "octets" : 1386,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/p7-temps.js",
+      "methode" : "GET",
+      "octets" : 1144,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    }
+  ],
+  "taches_arretees" : 0
+}

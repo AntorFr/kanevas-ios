@@ -1,0 +1,219 @@
+{
+  "arguments" : [
+    "-ESSAI_JOUEURS_EPHEMERE",
+    "YES",
+    "-ESSAI_CHEMIN",
+    "\/table\/seance\/demo?seul=p6_ecran"
+  ],
+  "evenements" : [
+    {
+      "evenement" : "regle_demandee",
+      "heure" : 1798407450564.989,
+      "ms" : 904
+    },
+    {
+      "evenement" : "premier_plan",
+      "heure" : 1798407450655.0952,
+      "ms" : 994
+    },
+    {
+      "evenement" : "regle_compilee",
+      "heure" : 1798407450912.23,
+      "ms" : 1251
+    },
+    {
+      "evenement" : "vue_creee",
+      "heure" : 1798407451301.041,
+      "ms" : 1640
+    },
+    {
+      "chemin" : "\/table\/seance\/demo?seul=p6_ecran",
+      "evenement" : "chargement_demande",
+      "heure" : 1798407451729.7429,
+      "ms" : 2069
+    },
+    {
+      "evenement" : "active",
+      "heure" : 1798407452420.292,
+      "ms" : 2759
+    },
+    {
+      "echelle" : 1,
+      "evenement" : "ecran_externe_branche",
+      "hauteur" : 1080,
+      "heure" : 1798407452672.4661,
+      "largeur" : 1920,
+      "ms" : 3012
+    },
+    {
+      "depuis_demande_ms" : 1460,
+      "evenement" : "page_engagee",
+      "heure" : 1798407453189.457,
+      "ms" : 3529
+    },
+    {
+      "depuis_demande_ms" : 1607,
+      "evenement" : "page_finie",
+      "heure" : 1798407453336.936,
+      "ms" : 3676
+    },
+    {
+      "ecran" : "incruste",
+      "evenement" : "joueurs_pret",
+      "heure" : 1798407453527.2788,
+      "ms" : 3866
+    },
+    {
+      "ecran" : "externe",
+      "evenement" : "joueurs_pret",
+      "heure" : 1798407453528.9241,
+      "ms" : 3868
+    },
+    {
+      "ecran" : "externe",
+      "evenement" : "joueurs_pret",
+      "heure" : 1798407453532.6582,
+      "ms" : 3872
+    },
+    {
+      "ecran" : "incruste",
+      "evenement" : "joueurs_pret",
+      "heure" : 1798407453533.728,
+      "ms" : 3873
+    },
+    {
+      "evenement" : "fin",
+      "heure" : 1798407460159.144,
+      "ms" : 10498
+    }
+  ],
+  "lancement" : 1,
+  "natif" : {
+    "accessoire_enregistre" : true,
+    "modele" : "iPad",
+    "os" : "27.3",
+    "regle_sans_reseau" : true
+  },
+  "page" : {
+    "p6_ecran" : {
+      "_duree_ms" : 6653,
+      "broadcast_channel" : {
+        "ok" : true,
+        "valeur" : {
+          "constat" : "aucun message ne passe",
+          "recus_par_ecran" : {
+            "externe" : 0,
+            "incruste" : 0
+          },
+          "sens_joueurs_vers_mj" : 0,
+          "sur" : 20
+        }
+      },
+      "evenement_storage" : {
+        "ok" : true,
+        "valeur" : {
+          "constat" : "aucun évènement ne passe",
+          "recus_par_ecran" : {
+            "externe" : 0,
+            "incruste" : 0
+          },
+          "sur" : 5
+        }
+      },
+      "par_le_pont" : {
+        "attente_des_echos_ms" : 34,
+        "externe" : {
+          "delai_median_ms" : 3,
+          "delai_p95_ms" : 14,
+          "ordre_garde" : true,
+          "recus" : 200,
+          "sur" : 200
+        },
+        "incruste" : {
+          "delai_median_ms" : 3,
+          "delai_p95_ms" : 16,
+          "ordre_garde" : true,
+          "recus" : 200,
+          "sur" : 200
+        },
+        "ok" : true
+      },
+      "vues" : {
+        "ecran_externe_branche" : true,
+        "ok" : true,
+        "pretes" : [
+          {
+            "ecran" : "incruste",
+            "origine" : "kanevas-local:\/\/localhost",
+            "taille" : [
+              400,
+              221
+            ],
+            "webgl2" : true
+          },
+          {
+            "ecran" : "externe",
+            "origine" : "kanevas-local:\/\/localhost",
+            "taille" : [
+              1920,
+              1080
+            ],
+            "webgl2" : true
+          }
+        ],
+        "vues_natives" : 2
+      }
+    }
+  },
+  "requetes" : [
+    {
+      "chemin" : "\/table\/seance\/demo",
+      "methode" : "GET",
+      "octets" : 721,
+      "plage" : null,
+      "requete" : "seul=p6_ecran",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/styles\/essai.css",
+      "methode" : "GET",
+      "octets" : 1020,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/images\/pion.svg",
+      "methode" : "GET",
+      "octets" : 194,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/essai.js",
+      "methode" : "GET",
+      "octets" : 3396,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/outils.js",
+      "methode" : "GET",
+      "octets" : 1386,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/p6-ecran.js",
+      "methode" : "GET",
+      "octets" : 4215,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    }
+  ],
+  "taches_arretees" : 0
+}

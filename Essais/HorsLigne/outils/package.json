@@ -1,0 +1,9 @@
+{
+  "name": "essai-hors-ligne-outils",
+  "private": true,
+  "description": "Local-only web dependencies vendored into the trial page by Scripts/prepare.sh",
+  "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.50.4-build1",
+    "three": "0.180.0"
+  }
+}

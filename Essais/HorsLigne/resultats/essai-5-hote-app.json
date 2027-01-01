@@ -1,0 +1,1660 @@
+{
+  "arguments" : [
+    "-ESSAI_HOTE",
+    "app",
+    "-ESSAI_CHEMIN",
+    "\/table\/seance\/demo?seul=p1_schema,p2_wasm,p5_stockage"
+  ],
+  "evenements" : [
+    {
+      "evenement" : "regle_demandee",
+      "heure" : 1798407244150.4399,
+      "ms" : 2790
+    },
+    {
+      "evenement" : "premier_plan",
+      "heure" : 1798407244583.1819,
+      "ms" : 3223
+    },
+    {
+      "evenement" : "regle_compilee",
+      "heure" : 1798407245528.687,
+      "ms" : 4168
+    },
+    {
+      "evenement" : "vue_creee",
+      "heure" : 1798407246963.1848,
+      "ms" : 5603
+    },
+    {
+      "chemin" : "\/table\/seance\/demo?seul=p1_schema,p2_wasm,p5_stockage",
+      "evenement" : "chargement_demande",
+      "heure" : 1798407247944.6812,
+      "ms" : 6584
+    },
+    {
+      "evenement" : "active",
+      "heure" : 1798407249157.8821,
+      "ms" : 7797
+    },
+    {
+      "depuis_demande_ms" : 4356,
+      "evenement" : "page_engagee",
+      "heure" : 1798407252300.3679,
+      "ms" : 10940
+    },
+    {
+      "depuis_demande_ms" : 4649,
+      "evenement" : "page_finie",
+      "heure" : 1798407252593.2532,
+      "ms" : 11233
+    },
+    {
+      "ecran" : "incruste",
+      "evenement" : "joueurs_pret",
+      "heure" : 1798407253060.5591,
+      "ms" : 11700
+    },
+    {
+      "evenement" : "fin",
+      "heure" : 1798407260779.2358,
+      "ms" : 19419
+    }
+  ],
+  "lancement" : 1,
+  "natif" : {
+    "accessoire_enregistre" : true,
+    "modele" : "iPad",
+    "os" : "27.3",
+    "regle_sans_reseau" : true
+  },
+  "page" : {
+    "p1_schema" : {
+      "_duree_ms" : 495,
+      "annulations" : {
+        "coupees" : 120,
+        "finies" : 0,
+        "ok" : true
+      },
+      "cadre_isole" : {
+        "cadre_principal" : false,
+        "ok" : true,
+        "origine" : ":\/\/",
+        "pont_visible" : true
+      },
+      "contexte" : {
+        "agent" : "Mozilla\/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit\/605.1.15 (KHTML, like Gecko)",
+        "chemin" : "\/table\/seance\/demo",
+        "contexte_sur" : true,
+        "cookies" : true,
+        "en_ligne" : true,
+        "href" : "kanevas-local:\/\/app\/table\/seance\/demo?seul=p1_schema,p2_wasm,p5_stockage",
+        "isole" : true,
+        "origine" : "kanevas-local:\/\/app",
+        "sab" : "undefined",
+        "service_worker" : false,
+        "subtil" : true,
+        "uuid" : "function"
+      },
+      "corps_post" : {
+        "blob_arrive" : false,
+        "formulaire_arrive" : true,
+        "ok" : true,
+        "vus" : {
+          "blob" : {
+            "attendu" : 5,
+            "methode" : "POST",
+            "octets" : -1,
+            "source" : "aucun",
+            "type" : ""
+          },
+          "formulaire" : {
+            "attendu" : null,
+            "methode" : "POST",
+            "octets" : 133,
+            "source" : "httpBody",
+            "type" : "multipart\/form-data; boundary=----WebKitFormBoundarySnUClH8iG1Nib9jQ"
+          },
+          "octets" : {
+            "attendu" : 2048,
+            "methode" : "POST",
+            "octets" : 2048,
+            "source" : "httpBody",
+            "type" : ""
+          },
+          "texte" : {
+            "attendu" : 7,
+            "methode" : "POST",
+            "octets" : 7,
+            "source" : "httpBody",
+            "type" : "text\/plain;charset=UTF-8"
+          }
+        }
+      },
+      "css" : {
+        "couleur" : "rgb(1, 2, 3)",
+        "ok" : true
+      },
+      "fichier_absent_404" : {
+        "assets" : 404,
+        "modules" : 404,
+        "ok" : true
+      },
+      "image_svg" : {
+        "largeur" : 150,
+        "ok" : true
+      },
+      "json" : {
+        "ok" : true,
+        "titre" : "Le phare de Brume-Grise"
+      },
+      "methode_refusee" : {
+        "ok" : true,
+        "statut" : 405
+      },
+      "module_dynamique" : {
+        "adresse" : "kanevas-local:\/\/app\/modules\/dynamique.js",
+        "ok" : true
+      },
+      "module_statique" : {
+        "adresse" : "kanevas-local:\/\/app\/modules\/p1-schema.js",
+        "ok" : true
+      },
+      "ouvrier_module" : {
+        "ok" : true
+      },
+      "reseau_coupe" : {
+        "fetch_https" : "refusé (TypeError: Load failed)",
+        "hors_schema" : [
+
+        ],
+        "image_https" : "refusée",
+        "ok" : true,
+        "ressources" : 0,
+        "websocket" : "refusé"
+      },
+      "routage_monopage" : {
+        "chemin_de_depart" : "\/table\/seance\/demo",
+        "ok" : true,
+        "pushState" : "\/table\/autre\/ecran",
+        "statut" : 200,
+        "type" : "text\/html; charset=utf-8"
+      },
+      "stockage_simple" : {
+        "cookie_relu" : "",
+        "local_storage_avant" : null,
+        "ok" : true
+      },
+      "types_mime" : {
+        "ok" : true,
+        "vus" : {
+          "\/donnees\/demo.json" : "200 application\/json; charset=utf-8 (155)",
+          "\/images\/pion.svg" : "200 image\/svg+xml (194)",
+          "\/index.html" : "200 text\/html; charset=utf-8 (721)",
+          "\/modules\/essai.js" : "200 text\/javascript; charset=utf-8 (3396)",
+          "\/sons\/fond.mp3" : "200 audio\/mpeg (129193)",
+          "\/styles\/essai.css" : "200 text\/css; charset=utf-8 (1020)",
+          "\/vendor\/coeur\/coeur_bg.wasm" : "200 application\/wasm (720258)",
+          "\/vendor\/sqlite\/sqlite3.mjs" : "200 text\/javascript; charset=utf-8 (469012)"
+        }
+      }
+    },
+    "p2_wasm" : {
+      "_duree_ms" : 181,
+      "coeur_dessine_un_astre" : {
+        "ms" : 29,
+        "octets" : 65536,
+        "ok" : true,
+        "pixels_allumes" : 12375,
+        "type" : "gazeuse",
+        "types" : 21
+      },
+      "coeur_par_la_colle" : {
+        "avertissements" : 0,
+        "classes" : "MKGFABV",
+        "hash32" : 662940325,
+        "ms" : 26,
+        "ok" : true,
+        "rng" : [
+          0.60110375192016363,
+          0.44829055899754167,
+          0.85246579349040985
+        ],
+        "version_rendu" : 6
+      },
+      "colle_repli_mauvais_type" : {
+        "avertissement" : "`WebAssembly.instantiateStreaming` failed because your server does not serve Wasm with `application\/wasm` MIME type. Falling back to `WebAssembly.instantiate` w",
+        "limites" : [
+          "calques_max",
+          "document_octets_max",
+          "echelle_max",
+          "echelle_min"
+        ],
+        "ms" : 10,
+        "ok" : true
+      },
+      "exemple_par_octets" : {
+        "attendu" : 440920331,
+        "fnv1a_abc" : 440920331,
+        "ok" : true,
+        "version" : "0.1.0"
+      },
+      "flux_bon_type" : {
+        "ms" : 8,
+        "ok" : true
+      },
+      "flux_mauvais_type_refuse" : {
+        "erreur_attendue" : "TypeError: Unexpected response MIME type. Expected 'application\/wasm'",
+        "ok" : true
+      },
+      "repli_arraybuffer" : {
+        "ms" : 1,
+        "ok" : true
+      },
+      "wasm_dans_un_ouvrier" : {
+        "hash" : 662940325,
+        "ok" : true
+      }
+    },
+    "p5_stockage" : {
+      "_duree_ms" : 6809,
+      "indexeddb" : {
+        "ecrire_lot_ms" : 394,
+        "lancement_precedent" : null,
+        "lignes_au_demarrage" : 0,
+        "ok" : true,
+        "relire_ms" : 40,
+        "relues" : 10000,
+        "survit" : null,
+        "unitaire_max_ms" : 24,
+        "unitaire_moyenne_ms" : 2.8199999999999998,
+        "unitaire_p95_ms" : 6
+      },
+      "local_storage" : {
+        "lancement_precedent" : null,
+        "ok" : true,
+        "survit" : null
+      },
+      "opfs_brut" : {
+        "ecrire_8_Mo_ms" : 8,
+        "ecriture_fil_principal" : "createWritable",
+        "lancement_precedent" : null,
+        "ok" : true,
+        "relu_juste" : true,
+        "survit" : null,
+        "taille" : 8388608,
+        "taille_au_demarrage" : 0
+      },
+      "quota_et_persistance" : {
+        "ok" : true,
+        "origine" : "kanevas-local:\/\/app",
+        "persist_accorde" : false,
+        "persistant_avant" : false,
+        "quota_Mo" : 9830,
+        "utilise_Mo" : 0
+      },
+      "sqlite_natif_pont" : {
+        "ecrire_lot_ms" : 192,
+        "lancement_precedent" : null,
+        "lignes_au_demarrage" : 0,
+        "ok" : true,
+        "pont_aller_retour_vide_moyenne_ms" : 0.17000000000000001,
+        "relire_ms" : 64,
+        "relues" : 10000,
+        "survit" : null,
+        "unitaire_synchronous_full" : {
+          "max_ms" : 88,
+          "moyenne_ms" : 0.62,
+          "p95_ms" : 1
+        },
+        "unitaire_synchronous_normal" : {
+          "max_ms" : 10,
+          "moyenne_ms" : 0.33000000000000002,
+          "p95_ms" : 1
+        }
+      },
+      "sqlite_wasm_opfs" : {
+        "derniere_juste" : true,
+        "ecrire_lot_ms" : 101,
+        "fichiers" : [
+          "\/essai.sqlite3"
+        ],
+        "lancement_precedent" : null,
+        "lignes_au_demarrage" : 0,
+        "ok" : true,
+        "ouverture_ms" : 83,
+        "relire_ms" : 68,
+        "relues" : 10000,
+        "survit" : null,
+        "unitaire_max_ms" : 231,
+        "unitaire_moyenne_ms" : 1.6899999999999999,
+        "unitaire_p95_ms" : 3,
+        "version" : "3.50.4",
+        "vfs_opfs_classique" : false
+      }
+    }
+  },
+  "requetes" : [
+    {
+      "chemin" : "\/table\/seance\/demo",
+      "methode" : "GET",
+      "octets" : 721,
+      "plage" : null,
+      "requete" : "seul=p1_schema,p2_wasm,p5_stockage",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/styles\/essai.css",
+      "methode" : "GET",
+      "octets" : 1020,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/images\/pion.svg",
+      "methode" : "GET",
+      "octets" : 194,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/essai.js",
+      "methode" : "GET",
+      "octets" : 3396,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/outils.js",
+      "methode" : "GET",
+      "octets" : 1386,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/p1-schema.js",
+      "methode" : "GET",
+      "octets" : 8461,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/une\/route\/inconnue",
+      "methode" : "GET",
+      "octets" : 721,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/assets\/absent.js",
+      "methode" : "GET",
+      "octets" : 54,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 404
+    },
+    {
+      "chemin" : "\/modules\/absent.js",
+      "methode" : "GET",
+      "octets" : 55,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 404
+    },
+    {
+      "chemin" : "\/modules\/dynamique.js",
+      "methode" : "GET",
+      "octets" : 82,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/index.html",
+      "methode" : "HEAD",
+      "octets" : 721,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/essai.js",
+      "methode" : "HEAD",
+      "octets" : 3396,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/styles\/essai.css",
+      "methode" : "HEAD",
+      "octets" : 1020,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/donnees\/demo.json",
+      "methode" : "HEAD",
+      "octets" : 155,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/images\/pion.svg",
+      "methode" : "HEAD",
+      "octets" : 194,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/coeur\/coeur_bg.wasm",
+      "methode" : "HEAD",
+      "octets" : 720258,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/fond.mp3",
+      "methode" : "HEAD",
+      "octets" : 129193,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/sqlite\/sqlite3.mjs",
+      "methode" : "HEAD",
+      "octets" : 469012,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/donnees\/demo.json",
+      "methode" : "GET",
+      "octets" : 155,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/ouvrier.js",
+      "methode" : "GET",
+      "octets" : 538,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/outils.js",
+      "methode" : "GET",
+      "octets" : 1386,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/coeur\/coeur.js",
+      "methode" : "GET",
+      "octets" : 33883,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/_essai\/corps",
+      "methode" : "POST",
+      "octets" : 84,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/_essai\/corps",
+      "methode" : "POST",
+      "octets" : 57,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/_essai\/corps",
+      "methode" : "POST",
+      "octets" : 130,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/_essai\/corps",
+      "methode" : "POST",
+      "octets" : 62,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/donnees\/demo.json",
+      "methode" : "PUT",
+      "octets" : 32,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 405
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=0",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=1",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=2",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=3",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=4",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=5",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=6",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=7",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=8",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=9",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=10",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=11",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=12",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=13",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=14",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=15",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=16",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=17",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=18",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=19",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=20",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=21",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=22",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=23",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=24",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=25",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=26",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=27",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=28",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=29",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=30",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=31",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=32",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=33",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=34",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=35",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=36",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=37",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=38",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=39",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=40",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=41",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=42",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=43",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=44",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=45",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=46",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=47",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=48",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=49",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=50",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=51",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=52",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=53",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=54",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=55",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=56",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=57",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=58",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=59",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=60",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=61",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=62",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=63",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=64",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=65",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=66",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=67",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=68",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=69",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=70",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=71",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=72",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=73",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=74",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=75",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=76",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=77",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=78",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=79",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=80",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=81",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=82",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=83",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=84",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=85",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=86",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=87",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=88",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=89",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=90",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=91",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=92",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=93",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=94",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=95",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=96",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=97",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=98",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=99",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=100",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=101",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=102",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=103",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=104",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=105",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=106",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=107",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=108",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=109",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=110",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=111",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=112",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=113",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=114",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=115",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=116",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=117",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=118",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "i=119",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/sons\/long.mp3",
+      "methode" : "GET",
+      "octets" : 9600984,
+      "plage" : null,
+      "requete" : "flux=1",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/p2-wasm.js",
+      "methode" : "GET",
+      "octets" : 4574,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/coeur\/coeur.js",
+      "methode" : "GET",
+      "octets" : 33883,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/exemple\/exemple.js",
+      "methode" : "GET",
+      "octets" : 7088,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/battlemap_core\/battlemap_core.js",
+      "methode" : "GET",
+      "octets" : 16817,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/exemple\/exemple_bg.wasm",
+      "methode" : "GET",
+      "octets" : 21161,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/exemple\/exemple_bg.wasm",
+      "methode" : "GET",
+      "octets" : 21161,
+      "plage" : null,
+      "requete" : "mime=octet",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/exemple\/exemple_bg.wasm",
+      "methode" : "GET",
+      "octets" : 21161,
+      "plage" : null,
+      "requete" : "mime=octet",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/coeur\/coeur_bg.wasm",
+      "methode" : "GET",
+      "octets" : 720258,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/exemple\/exemple_bg.wasm",
+      "methode" : "GET",
+      "octets" : 21161,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/battlemap_core\/battlemap_core_bg.wasm",
+      "methode" : "GET",
+      "octets" : 982239,
+      "plage" : null,
+      "requete" : "mime=octet",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/coeur\/coeur.js",
+      "methode" : "GET",
+      "octets" : 33883,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/coeur\/coeur_bg.wasm",
+      "methode" : "GET",
+      "octets" : 720258,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/p5-stockage.js",
+      "methode" : "GET",
+      "octets" : 7431,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/opfs-ouvrier.js",
+      "methode" : "GET",
+      "octets" : 1040,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/sqlite-ouvrier.js",
+      "methode" : "GET",
+      "octets" : 3162,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/sqlite\/sqlite3.mjs",
+      "methode" : "GET",
+      "octets" : 469012,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/sqlite\/sqlite3.wasm",
+      "methode" : "GET",
+      "octets" : 856447,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    }
+  ],
+  "taches_arretees" : 120
+}

@@ -1,0 +1,47 @@
+# Throwaway trial app (offline table spike). Its own bundle identifier, so it never touches an installed Kanevas.
+name: EssaiHorsLigne
+options:
+  bundleIdPrefix: fr.antor
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "2"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+targets:
+  EssaiHorsLigne:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      # Folder references: Xcode would otherwise flatten the tree, and the page uses root-absolute addresses.
+      - path: Web
+        type: folder
+      - path: Site
+        type: folder
+        optional: true
+    info:
+      path: Info.generated.plist
+      properties:
+        CFBundleDisplayName: Essai hors ligne
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: GM
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).MainSceneDelegate
+            UIWindowSceneSessionRoleExternalDisplayNonInteractive:
+              - UISceneConfigurationName: Players
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).PlayerSceneDelegate
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.antor.kanevas.essai
+        ENABLE_USER_SCRIPT_SANDBOXING: NO

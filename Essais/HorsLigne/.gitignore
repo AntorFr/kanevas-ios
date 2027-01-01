@@ -1,0 +1,8 @@
+# Generated or vendored: rebuilt by Scripts/prepare.sh, never committed.
+*.xcodeproj
+Info.generated.plist
+build/
+outils/node_modules/
+Web/vendor/
+Web/sons/
+Site/

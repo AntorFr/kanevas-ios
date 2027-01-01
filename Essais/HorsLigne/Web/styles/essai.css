@@ -1,0 +1,17 @@
+:root { color-scheme: dark; }
+body { margin: 16px; background: #10131a; color: #e8e6df; font: 15px/1.4 -apple-system, system-ui, sans-serif; }
+h1 { font-size: 20px; margin: 0 0 12px; }
+h1 small { font-weight: 400; color: #9aa3b5; font-size: 13px; margin-left: 12px; }
+.colonnes { display: flex; gap: 16px; align-items: flex-start; }
+#points { flex: 1; margin: 0; padding-left: 22px; }
+#points li { margin-bottom: 6px; }
+#points li.ok::marker { color: #6fd08c; }
+#points li.ko::marker { color: #ef6b6b; }
+#points b.ok { color: #6fd08c; }
+#points b.ko { color: #ef6b6b; }
+#points pre { margin: 2px 0 0; font: 11px/1.3 ui-monospace, Menlo, monospace; color: #9aa3b5; white-space: pre-wrap; word-break: break-all; }
+.vues { width: 480px; display: flex; flex-wrap: wrap; gap: 8px; }
+canvas { background: #000; border: 1px solid #2a3142; }
+#scene { width: 480px; height: 300px; }
+/* Read back by the page to prove the stylesheet came through the scheme. */
+#temoin-css { width: 37px; height: 11px; background: rgb(1, 2, 3); }

@@ -1,0 +1,214 @@
+{
+  "arguments" : [
+    "-ESSAI_RACINE",
+    "site",
+    "-ESSAI_CHEMIN",
+    "\/"
+  ],
+  "evenements" : [
+    {
+      "evenement" : "regle_demandee",
+      "heure" : 1798407514066.3518,
+      "ms" : 2901
+    },
+    {
+      "evenement" : "premier_plan",
+      "heure" : 1798407514383.189,
+      "ms" : 3217
+    },
+    {
+      "evenement" : "regle_compilee",
+      "heure" : 1798407516262.5278,
+      "ms" : 5097
+    },
+    {
+      "evenement" : "vue_creee",
+      "heure" : 1798407517225.116,
+      "ms" : 6059
+    },
+    {
+      "chemin" : "\/",
+      "evenement" : "chargement_demande",
+      "heure" : 1798407517807.0889,
+      "ms" : 6641
+    },
+    {
+      "evenement" : "active",
+      "heure" : 1798407518806.51,
+      "ms" : 7641
+    },
+    {
+      "depuis_demande_ms" : 2062,
+      "evenement" : "page_engagee",
+      "heure" : 1798407519869.2561,
+      "ms" : 8704
+    },
+    {
+      "depuis_demande_ms" : 2174,
+      "evenement" : "page_finie",
+      "heure" : 1798407519982.1138,
+      "ms" : 8816
+    },
+    {
+      "evenement" : "fin",
+      "heure" : 1798407523122.7861,
+      "ms" : 11957
+    }
+  ],
+  "lancement" : 1,
+  "natif" : {
+    "accessoire_enregistre" : true,
+    "modele" : "iPad",
+    "os" : "27.3",
+    "regle_sans_reseau" : true
+  },
+  "page" : {
+    "site" : {
+      "charge" : 291,
+      "dom_pret" : 288,
+      "en_ligne" : true,
+      "erreurs" : [
+
+      ],
+      "hors_schema" : [
+
+      ],
+      "monte" : true,
+      "peintures" : [
+        {
+          "ms" : 1441,
+          "nom" : "first-contentful-paint"
+        }
+      ],
+      "ressources" : 0,
+      "texte" : "Kanevas\nMes univers\nSystèmes de jeu\nMes univers\n\n?\nCompte\nMes univers\nCréer un univers\n\nImpossible de charger vos univers.\n\nRéessayer"
+    },
+    "site_monte" : {
+      "enfants" : 2,
+      "ms" : 393
+    }
+  },
+  "requetes" : [
+    {
+      "chemin" : "\/",
+      "methode" : "GET",
+      "octets" : 2472,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/site.webmanifest",
+      "methode" : "GET",
+      "octets" : 576,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/assets\/index-Bo9Wy68a.js",
+      "methode" : "GET",
+      "octets" : 822736,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/assets\/jsx-runtime-Cx0BB4qO.js",
+      "methode" : "GET",
+      "octets" : 1088,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/assets\/chunk-OB3PAWPO-B7Y1q_o1.js",
+      "methode" : "GET",
+      "octets" : 101889,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/assets\/ui-Bc8q2B0W.js",
+      "methode" : "GET",
+      "octets" : 167582,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/assets\/ui-DQxVnGq8.css",
+      "methode" : "GET",
+      "octets" : 98110,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/assets\/index-DLqA3Vxm.css",
+      "methode" : "GET",
+      "octets" : 221516,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/favicon.svg",
+      "methode" : "GET",
+      "octets" : 410,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/assets\/inter-latin-500-normal-Cerq10X2.woff2",
+      "methode" : "GET",
+      "octets" : 24272,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/assets\/inter-latin-400-normal-C38fXH4l.woff2",
+      "methode" : "GET",
+      "octets" : 23664,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/assets\/inter-latin-600-normal-LgqL8muc.woff2",
+      "methode" : "GET",
+      "octets" : 24452,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/assets\/fraunces-latin-opsz-normal-DihXLNYH.woff2",
+      "methode" : "GET",
+      "octets" : 67304,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/api\/moi",
+      "methode" : "GET",
+      "octets" : 47,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 404
+    },
+    {
+      "chemin" : "\/api\/univers",
+      "methode" : "GET",
+      "octets" : 47,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 404
+    }
+  ],
+  "taches_arretees" : 0
+}

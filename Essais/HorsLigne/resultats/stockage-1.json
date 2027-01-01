@@ -1,0 +1,212 @@
+{
+  "arguments" : [
+    "-ESSAI_CHEMIN",
+    "\/table\/seance\/demo?seul=p5_stockage",
+    "-ESSAI_SANS_INCRUSTE",
+    "YES"
+  ],
+  "evenements" : [
+    {
+      "evenement" : "premier_plan",
+      "heure" : 1798406589026.3291,
+      "ms" : 2292
+    },
+    {
+      "chemin" : "\/table\/seance\/demo?seul=p5_stockage",
+      "evenement" : "chargement_demande",
+      "heure" : 1798406592249.3948,
+      "ms" : 5515
+    },
+    {
+      "evenement" : "active",
+      "heure" : 1798406593590.0911,
+      "ms" : 6855
+    },
+    {
+      "depuis_demande_ms" : 3394,
+      "evenement" : "page_engagee",
+      "heure" : 1798406595643.728,
+      "ms" : 8909
+    },
+    {
+      "depuis_demande_ms" : 3614,
+      "evenement" : "page_finie",
+      "heure" : 1798406595863.0801,
+      "ms" : 9128
+    },
+    {
+      "evenement" : "fin",
+      "heure" : 1798406603080.512,
+      "ms" : 16346
+    }
+  ],
+  "lancement" : 3,
+  "natif" : {
+    "accessoire_enregistre" : true,
+    "modele" : "iPad",
+    "os" : "27.3",
+    "regle_sans_reseau" : true
+  },
+  "page" : {
+    "p5_stockage" : {
+      "_duree_ms" : 6796,
+      "indexeddb" : {
+        "ecrire_lot_ms" : 472,
+        "lancement_precedent" : 2,
+        "lignes_au_demarrage" : 10500,
+        "ok" : true,
+        "relire_ms" : 45,
+        "relues" : 10000,
+        "survit" : true,
+        "unitaire_max_ms" : 15,
+        "unitaire_moyenne_ms" : 1.9399999999999999,
+        "unitaire_p95_ms" : 4
+      },
+      "local_storage" : {
+        "lancement_precedent" : "2",
+        "ok" : true,
+        "survit" : true
+      },
+      "opfs_brut" : {
+        "ecrire_8_Mo_ms" : 11,
+        "ecriture_fil_principal" : "createWritable",
+        "lancement_precedent" : "2",
+        "ok" : true,
+        "relu_juste" : true,
+        "survit" : true,
+        "taille" : 8388608,
+        "taille_au_demarrage" : 8388608
+      },
+      "quota_et_persistance" : {
+        "ok" : true,
+        "origine" : "kanevas-local:\/\/localhost",
+        "persist_accorde" : false,
+        "persistant_avant" : false,
+        "quota_Mo" : 9830,
+        "utilise_Mo" : 11.24
+      },
+      "sqlite_natif_pont" : {
+        "ecrire_lot_ms" : 110,
+        "lancement_precedent" : "2",
+        "lignes_au_demarrage" : 10500,
+        "ok" : true,
+        "pont_aller_retour_vide_moyenne_ms" : 0.12,
+        "relire_ms" : 94,
+        "relues" : 10000,
+        "survit" : true,
+        "unitaire_synchronous_full" : {
+          "max_ms" : 142,
+          "moyenne_ms" : 0.79000000000000004,
+          "p95_ms" : 1
+        },
+        "unitaire_synchronous_normal" : {
+          "max_ms" : 10,
+          "moyenne_ms" : 0.22,
+          "p95_ms" : 1
+        }
+      },
+      "sqlite_wasm_opfs" : {
+        "derniere_juste" : true,
+        "ecrire_lot_ms" : 59,
+        "fichiers" : [
+          "\/essai.sqlite3"
+        ],
+        "lancement_precedent" : "2",
+        "lignes_au_demarrage" : 10500,
+        "ok" : true,
+        "ouverture_ms" : 170,
+        "relire_ms" : 59,
+        "relues" : 10000,
+        "survit" : true,
+        "unitaire_max_ms" : 4,
+        "unitaire_moyenne_ms" : 0.65000000000000002,
+        "unitaire_p95_ms" : 1,
+        "version" : "3.50.4",
+        "vfs_opfs_classique" : false
+      }
+    }
+  },
+  "requetes" : [
+    {
+      "chemin" : "\/table\/seance\/demo",
+      "methode" : "GET",
+      "octets" : 721,
+      "plage" : null,
+      "requete" : "seul=p5_stockage",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/styles\/essai.css",
+      "methode" : "GET",
+      "octets" : 1020,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/images\/pion.svg",
+      "methode" : "GET",
+      "octets" : 194,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/essai.js",
+      "methode" : "GET",
+      "octets" : 3396,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/outils.js",
+      "methode" : "GET",
+      "octets" : 1386,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/p5-stockage.js",
+      "methode" : "GET",
+      "octets" : 7431,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/opfs-ouvrier.js",
+      "methode" : "GET",
+      "octets" : 1040,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/modules\/sqlite-ouvrier.js",
+      "methode" : "GET",
+      "octets" : 3162,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/sqlite\/sqlite3.mjs",
+      "methode" : "GET",
+      "octets" : 469012,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    },
+    {
+      "chemin" : "\/vendor\/sqlite\/sqlite3.wasm",
+      "methode" : "GET",
+      "octets" : 856447,
+      "plage" : null,
+      "requete" : "",
+      "statut" : 200
+    }
+  ],
+  "taches_arretees" : 0
+}

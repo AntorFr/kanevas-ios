@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Essai hors ligne</title>
+  <link rel="stylesheet" href="/styles/essai.css">
+  <!-- essai-index-marker -->
+</head>
+<body>
+  <h1>Essai hors ligne <small id="contexte"></small></h1>
+  <div class="colonnes">
+    <ol id="points"></ol>
+    <div class="vues">
+      <canvas id="scene" width="480" height="300"></canvas>
+      <canvas id="astre" width="128" height="128"></canvas>
+      <img id="pion" src="/images/pion.svg" width="64" height="64" alt="">
+      <div id="temoin-css"></div>
+    </div>
+  </div>
+  <script type="module" src="/modules/essai.js"></script>
+</body>
+</html>
