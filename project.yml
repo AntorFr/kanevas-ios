@@ -81,6 +81,11 @@ targets:
     sources:
       - path: Tests/UITests
         optional: true
+      # Read from the test bundle: Xcode Cloud runs the tests on a machine without the sources.
+      - path: KANEVAS_WEB_VERSION
+        buildPhase: resources
+      - path: Scripts/fetch-kanevas-web.sh
+        buildPhase: resources
     dependencies:
       - target: Kanevas
     settings:

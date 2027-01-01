@@ -1,6 +1,6 @@
 # Status — kanevas-ios
 
-> MàJ : 2026-11-28
+> MàJ : 2027-01-01
 
 ## État
 
@@ -37,6 +37,7 @@ Page épinglée (feature `kanevas-ios-web-epingle`) : les tests UI servent une v
 - L'hôte est comparé exactement (pas de suffixe) et sans port ; un schéma sans hôte (`mailto:`, `tel:`) part au système.
 - Un cookie de session reste dans la web view du simulateur d'un test à l'autre (les cookies ignorent le port) : d'où le secret neuf par bouchon.
 - Pas de `xcodegen generate` dans les commandes de test : le shim `xcodebuild` du banc génère le projet, xcodegen est absent du pod.
+- Xcode Cloud lance les tests sur une machine sans les sources : tout fichier du dépôt lu par un test passe par les ressources du paquet de tests (`project.yml`), jamais par `#filePath`.
 - Les tests UI tournent dans le simulateur : pas de `Process`, `posix_spawn` à la place.
 - ATS : `NSAllowsLocalNetworking` seulement en Debug (post-build de la cible app) ; Release reste par défaut.
 - L'archive de Kanevas est décompressée hors du dépôt (`$KANEVAS_WEB_CACHE`, sinon `$TMPDIR/kanevas-ios-web/<version>`), jamais committée.
