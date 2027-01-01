@@ -28,6 +28,8 @@ Page épinglée (feature `kanevas-ios-web-epingle`) : les tests UI servent une v
 
 - Preuve de la suite entière : jouée par `attester` avant la recette ; `testAppShowsAccountChoicePage` (StubSignInPageUITests) rejoué 3 fois de suite, vert, sur le banc (feature `rouge-kanevas-ios-1`).
 
+- Essai Xcode Cloud (branche `essai-xcode-cloud`, 2027-01-01) : suite entière verte en 7 min 43 s, projet généré après le clone. Restent à voir : le départ automatique au push, et la décision de l'adopter ou non.
+
 ## Pièges
 
 - `-KANEVAS_CLEAR_SESSION` n'existe qu'en Debug ; le premier lancement d'un test le passe, les cookies du simulateur survivant d'un test à l'autre.
